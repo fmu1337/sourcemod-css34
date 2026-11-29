@@ -3,7 +3,7 @@
   "commit": "a830fd1dd6f69f57a6cd774eec883307a70a889b",
   "trees": {
     "hl2sdk-manifests": "bc86a1ae5762834d730c09f111eedd01197f6f7d",
-    "sourcemod": "22449621b3164af0cd7babffe26e5659ee6bae81",
+    "sourcemod": "e47cb124fde6497d633bc305d9d4842bed110d30",
     "sourcepawn": "d4a683891d661be6725e1f05ef24338fa025f749"
   }
 }
