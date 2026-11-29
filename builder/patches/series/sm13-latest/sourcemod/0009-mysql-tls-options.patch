@@ -13,16 +13,18 @@ index 990588494b7f133cc2a8e533686d7522b41c6d85..e5f7450bf29c802fddd0ed0730ba5c6a
        'extension.cpp'
      ]
 diff --git a/extensions/mysql/extension.cpp b/extensions/mysql/extension.cpp
-index 329df4fb1e71439ee3fd75a5c536da3384304177..1c50c3782f42dcddfe77cc5ef433cef9b15c67d1 100644
+index 329df4fb1e71439ee3fd75a5c536da3384304177..6afde387a30eef62abf6295768845bf916d46f10 100644
 --- a/extensions/mysql/extension.cpp
 +++ b/extensions/mysql/extension.cpp
-@@ -51,6 +51,15 @@ bool DBI_MySQL::SDK_OnLoad(char *error, size_t maxlength, bool late)
+@@ -51,6 +51,17 @@ bool DBI_MySQL::SDK_OnLoad(char *error, size_t maxlength, bool late)
  		return false;	
  	}
  	
-+	/* css34: ssl_mode / ssl_ca live outside DatabaseInfo (IDBConnectOptions.h). */
++	/* css34: ssl_mode / ssl_ca live outside DatabaseInfo (IDBConnectOptions.h).
++	 * The driver only calls GetConnectOption, which version 1 has: asking for 1
++	 * keeps TLS working when this driver runs on an older css34 core. */
 +	if (!sharesys->RequestInterface(SMINTERFACE_DBCONNECTOPTIONS_NAME,
-+		SMINTERFACE_DBCONNECTOPTIONS_VERSION, myself, (SMInterface **)&g_pDBConnectOptions))
++		1, myself, (SMInterface **)&g_pDBConnectOptions))
 +	{
 +		g_pDBConnectOptions = NULL;
 +		smutils->LogError(myself, "This SourceMod core has no %s: ssl_mode and ssl_ca are not read, "
