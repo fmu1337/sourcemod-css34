@@ -25,7 +25,7 @@ trap cleanup EXIT
 
 fetch_smac_src() {
   if [[ -d "${SMAC_SRC}/.git" ]]; then
-    if [[ "$(git -C "${SMAC_SRC}" rev-parse HEAD 2>/dev/null)" == "${SMAC_COMMIT}" ]]; then
+    if [[ "$(cd "${SMAC_SRC}" && git rev-parse HEAD 2>/dev/null)" == "${SMAC_COMMIT}" ]]; then
       echo "Using cached SMAC source at ${SMAC_SRC} (${SMAC_COMMIT})"
       return 0
     fi
@@ -38,10 +38,20 @@ fetch_smac_src() {
   fi
   mkdir -p "${SMAC_SRC}"
   echo "Fetching SMAC ${SMAC_COMMIT} from ${SMAC_REF}"
-  git -C "${SMAC_SRC}" init -q
-  git -C "${SMAC_SRC}" fetch -q --depth 1 "${SMAC_REF}" "${SMAC_COMMIT}"
-  git -C "${SMAC_SRC}" checkout -q --detach FETCH_HEAD
-  if [[ "$(git -C "${SMAC_SRC}" rev-parse HEAD)" != "${SMAC_COMMIT}" ]]; then
+  # No "git -C": centos:7 (weekly botplay) has git 1.8.3, which also cannot
+  # fetch a commit by id; there the branches are fetched and the commit checked
+  # out from them.
+  (
+    cd "${SMAC_SRC}"
+    git init -q
+    if git fetch -q --depth 1 "${SMAC_REF}" "${SMAC_COMMIT}" 2>/dev/null; then
+      git checkout -q --detach FETCH_HEAD
+    else
+      git fetch -q "${SMAC_REF}" '+refs/heads/*:refs/remotes/origin/*'
+      git checkout -q --detach "${SMAC_COMMIT}"
+    fi
+  )
+  if [[ "$(cd "${SMAC_SRC}" && git rev-parse HEAD)" != "${SMAC_COMMIT}" ]]; then
     echo "FAIL: SMAC checkout is not ${SMAC_COMMIT}" >&2
     exit 1
   fi
