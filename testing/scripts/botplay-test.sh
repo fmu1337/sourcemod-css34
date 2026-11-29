@@ -80,7 +80,9 @@ cd "${SERVER_DIR}"
 export LD_LIBRARY_PATH=".:bin:${LD_LIBRARY_PATH:-}"
 
 rm -f "${LOG_FILE}" "${BOTPLAY_LOG}" "${REPORT_JSON}" "${REPORT_TXT}"
-rm -f "${SM_LOG_DIR}"/L*.log 2>/dev/null || true
+# errors_*.log too: the SM log gate scans every *.log, and a file left by an
+# earlier run in this SERVER_DIR would fail this one.
+rm -f "${SM_LOG_DIR}"/L*.log "${SM_LOG_DIR}"/errors_*.log 2>/dev/null || true
 mkdir -p "${SM_LOG_DIR}"
 
 if [[ ! -x "${SRCDS_BINARY}" ]]; then

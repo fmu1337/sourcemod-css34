@@ -194,6 +194,11 @@ if {[info exists env(DHOOKS_UNLOAD_TEST)] && $env(DHOOKS_UNLOAD_TEST) eq "1"} {
     send "sm exts load dhooks\r"
     expect {
         -re {Loaded extension dhooks} {}
+        -re {Extension dhooks\S* is already loaded} {
+            # changelevel loads the unloaded css34_dhooks_probe again from
+            # plugins/, and its <dhooks> include autoloads the extension.
+            puts stderr "dhooks.ext was loaded again by the level change"
+        }
         eof { puts stderr "srcds exited while reloading dhooks"; exit 10 }
         timeout { puts stderr "timeout reloading dhooks"; exit 10 }
     }
