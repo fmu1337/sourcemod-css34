@@ -43,6 +43,13 @@ for line in sys.stdin:
         if os.environ['MODE'] == 'hang':
             import time
             time.sleep(60)
+        if os.environ['MODE'] == 'chatty-hang':
+            import time
+            for _ in range(120):
+                print('still shutting down', flush=True)
+                time.sleep(0.5)
+        if os.environ['MODE'] == 'exit-error':
+            sys.exit(255)
         break
     if response:
         print(response, flush=True)
@@ -102,26 +109,16 @@ class ConsoleProbe(unittest.TestCase):
         self.assertIn('died in shutdown', result.stderr)
 
     def test_crash_or_hang_at_quit_fails(self):
-        # A segfault or a hang in shutdown used to exit 0 (#193).
-        for mode in ['segv', 'hang']:
-            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                fake = root / 'srcds'
-                fake.write_text(FAKE)
-                fake.chmod(0o755)
-                wrapper = root / 'test.exp'
-                wrapper.write_text('rename sleep real_sleep\nproc sleep {seconds} {}\n'
-                                   'source {' + str(PROBE) + '}\n')
-                env = dict(os.environ, SERVER_DIR=tmp, SRCDS_BINARY=str(fake),
-                           COMMAND_LOG=str(root / 'commands'), MODE=mode,
-                           CONSOLE_PROBE_LOG=str(root / 'console.log'),
-                           CONSOLE_PROBE_TIMEOUT='1', QUIT_TIMEOUT='2',
-                           LD_LIBRARY_PATH=os.environ.get('LD_LIBRARY_PATH', ''))
-                result = subprocess.run([os.environ.get('EXPECT', 'expect'), str(wrapper)],
-                                        env=env, capture_output=True, text=True, timeout=30)
+        # A segfault, a hang (even one that keeps printing) or a non-zero exit
+        # in shutdown used to exit 0 (#193).
+        expected = {'segv': 'died in shutdown', 'hang': 'did not exit within',
+                    'chatty-hang': 'did not exit within',
+                    'exit-error': 'exited after quit with status 255'}
+        for mode, message in expected.items():
+            with self.subTest(mode=mode):
+                result = self.run_quit(mode)
                 self.assertEqual(result.returncode, 11, result.stdout + result.stderr)
-                self.assertIn('died in shutdown' if mode == 'segv' else 'did not exit within',
-                              result.stderr)
+                self.assertIn(message, result.stderr)
 
 
 if __name__ == '__main__':

@@ -46,7 +46,9 @@ proc quit_and_reap {code} {
         -re {[^\r\n]*[\r\n]+} {
             append tail $expect_out(0,string)
             set tail [string range $tail end-2000 end]
-            exp_continue
+            # Keep the timer: QUIT_TIMEOUT caps the whole shutdown, so a server
+            # that hangs while still printing lines is a hang too.
+            exp_continue -continue_timer
         }
         eof { append tail $expect_out(buffer) }
         timeout {
@@ -60,10 +62,11 @@ proc quit_and_reap {code} {
     set result [wait]
     # pid spawn_id os_error value ?CHILDKILLED|CHILDSUSP signame message?
     if {[lindex $result 2] == 0 && [llength $result] > 4} {
-        # The stock CS:S v34 engine (no Metamod, no SourceMod) ends every quit
-        # with this assertion and a SIGSEGV (CI, 2026-11-26). Only that exact
-        # ending passes; any other crash in shutdown, or this one after other
-        # output, fails.
+        # The stock CS:S v34 engine ends every quit with this assertion and a
+        # SIGSEGV, with or without Metamod/SourceMod (checked in CI on an
+        # untouched server tree, 2026-11-26), so a run with MM/SM cannot be
+        # told apart from it here. Only that exact ending passes; any other
+        # crash in shutdown, or this one after other output, fails.
         set lines [lsearch -all -inline -not -exact [split [string map {"\r" ""} $tail] "\n"] ""]
         set last [string trim [lindex $lines end]]
         if {[lindex $result 5] eq "SIGSEGV" &&
@@ -74,7 +77,13 @@ proc quit_and_reap {code} {
         puts stderr "FAIL: srcds died in shutdown: [lrange $result 4 end] (last output: $last)"
         exit $code
     }
-    puts stderr "OK: srcds exited after quit (status [lindex $result 3])"
+    # A non-zero exit (e.g. an engine Error() during unload) or a failed wait
+    # is a broken shutdown too.
+    if {[lindex $result 2] != 0 || [lindex $result 3] != 0} {
+        puts stderr "FAIL: srcds exited after quit with status [lindex $result 3] (os_error [lindex $result 2])"
+        exit $code
+    }
+    puts stderr "OK: srcds exited after quit (status 0)"
 }
 
 cd $server_dir
