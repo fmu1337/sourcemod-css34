@@ -49,6 +49,12 @@ while IFS=$'\t' read -r kind a b c; do
   if [[ "$kind" == "known" ]]; then
     tag="$a"
     css34_tag_is_known_bad "$tag" || { echo "known_bad missing from tag map: $tag" >&2; exit 1; }
+    # A -rN entry names one broken rebuild of pins that stay usable (#196);
+    # only a base entry (blocked pins) must not belong to a pointer line.
+    if [[ "$tag" =~ -r[0-9]+$ ]]; then
+      echo "known-bad $tag (single rebuild)"
+      continue
+    fi
     if mapped="$(css34_line_for_tag "$tag")" && css34_line_has_pointer "$mapped"; then
       echo "known-bad tag $tag maps to pointer line $mapped" >&2
       exit 1
@@ -81,14 +87,18 @@ echo "Tag map checks passed (no release published)"
 echo "=== release notes ==="
 while IFS=$'\t' read -r kind _ _ releasable; do
   [[ "$kind" != known && "$releasable" == 1 ]] || continue
+  # A rebuild tag of the line (skip -rN listed as known-bad single rebuilds).
+  n=2
+  while css34_tag_is_known_bad "$kind-r$n"; do n=$((n + 1)); done
+  probe="$kind-r$n"
   notes="$tmp/notes.md"
-  python3 builder/scripts/release-notes.py "$kind-r2" --commit "$commit" > "$notes" \
-    || { echo "release notes failed for $kind-r2" >&2; exit 1; }
-  [[ -s "$notes" ]] || { echo "release notes empty for $kind-r2" >&2; exit 1; }
+  python3 builder/scripts/release-notes.py "$probe" --commit "$commit" > "$notes" \
+    || { echo "release notes failed for $probe" >&2; exit 1; }
+  [[ -s "$notes" ]] || { echo "release notes empty for $probe" >&2; exit 1; }
   if [[ "$verbose" == 1 ]]; then
-    echo "=== release notes: $kind-r2 ==="
+    echo "=== release notes: $probe ==="
     cat "$notes"
     echo
   fi
-  echo "release notes OK: $kind-r2"
+  echo "release notes OK: $probe"
 done < "$rows"
