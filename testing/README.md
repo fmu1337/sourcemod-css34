@@ -24,7 +24,7 @@ the `test-images/update` PR.
 
 1. The game DLL loads and the map starts; no segfault, no `Unknown command` flood (buffer bug).
 2. `meta version` has `+<MM_REV>` and `Build ID: <MM_REV>:<sha>`; `sm version` is `<major>.<SM_REV>`.
-3. `dbi.mysql`, `dbi.pgsql` load; BinTools, SDK Tools, CS Tools, SDK Hooks run; no `<FAILED>` extension
+3. `dbi.mysql`, `dbi.pgsql`, `geoip`, `regex` load; BinTools, SDK Tools, CS Tools, SDK Hooks run; no `<FAILED>` extension
    or plugin; no errors in the SourceMod log.
 4. Gamedata: `OnTakeDamage` linux 61, and every SDKTools / SDKHooks vtable offset matches the v34
    `server_i486.so` (`check-css34-vtables.py`).
@@ -81,3 +81,7 @@ bash testing/scripts/run-host-tests.sh                        # all test-*.py / 
 
 Smoke needs root (or passwordless sudo) in the target distro. `install-addons.sh` fails without
 `SM_PACKAGE` / `MM_PACKAGE`. The Windows smoke covers no SMAC / cstrike botplay, only the DHooks probe.
+Before boot it checks every Windows byte signature of the installed gamedata against the v34
+`server.dll` / `engine.dll` (`check-css34-windows-sigs.py`: one match each, no absolute address in a
+signature); after it, every `plugins/*.smx` must be running and the SourceMod logs must be clean
+(`check-sm-logs.sh`, as in the Linux smoke).

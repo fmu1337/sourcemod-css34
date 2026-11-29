@@ -276,22 +276,17 @@ for required_ext in 'BinTools' 'SDK Tools' 'CS Tools' 'SDK Hooks'; do
 done
 
 # Explicit loads. Autoload never opens dbi.mysql / dbi.pgsql, so a bad link
-# (OpenSSL, glibc) used to pass smoke. geoip and regex stay optional.
+# (OpenSSL, glibc) used to pass smoke. geoip and regex load on every smoke image
+# and the frozen sm11 package (the package ships the GeoIP DB), so they are
+# required too (#201).
 require_ext_loaded() {
   local ext="$1"
   require_grep "${CONSOLE_PROBE_LOG}" \
     "Loaded extension ${ext}(\\.so)? successfully|Extension ${ext}(\\.so)? is already loaded" \
     "sm exts load ${ext}"
 }
-require_ext_loaded dbi.mysql.ext
-require_ext_loaded dbi.pgsql.ext
-for optional_ext in geoip.ext regex.ext; do
-  if grep -Eiq "Loaded extension ${optional_ext}(\\.so)? successfully|Extension ${optional_ext}(\\.so)? is already loaded" \
-      "${CONSOLE_PROBE_LOG}"; then
-    echo "OK: sm exts load ${optional_ext}"
-  else
-    echo "NOTE: optional extension ${optional_ext} did not load"
-  fi
+for ext in dbi.mysql.ext dbi.pgsql.ext geoip.ext regex.ext; do
+  require_ext_loaded "${ext}"
 done
 
 # Which SourceMod core runs: MM 1.10 loads sourcemod.1.ep1, newer Metamod
@@ -385,7 +380,6 @@ else
     "sm plugins list reports ${expected_plugins} running plugins"
 fi
 
-# geoip/regex failures are optional and must not fail the run. DBI failures are not.
 # The DHooks probe is expected to fail on the 1.ep1 core (no dhooks.ext.1.ep1);
 # the core identity check above already judged it.
 dhooks_expected_failure='^$'
@@ -395,7 +389,6 @@ fi
 plugin_errors="$(
   grep -Ei 'Error loading|Failed to load|could not be loaded|Encountered error|Unable to load extension' \
     "${CONSOLE_PROBE_LOG}" 2>/dev/null \
-    | grep -Eiv 'extension "?(geoip|regex)(\.ext)?(\.so)?("|:| )|file\("(geoip|regex)\.ext' \
     | grep -Ev "${dhooks_expected_failure}" || true
 )"
 if [[ -n "${plugin_errors}" ]]; then

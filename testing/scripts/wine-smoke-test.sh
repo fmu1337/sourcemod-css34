@@ -109,6 +109,10 @@ for z in "${MM_WIN_PACKAGE:?}" "${SM_WIN_PACKAGE:?}"; do
 done
 [[ -f "${SERVER_DIR}/cstrike/addons/metamod.vdf" ]] || fail "metamod.vdf missing after install"
 
+# The installed Windows gamedata against this server.dll / engine.dll (#201).
+"${PY}" "${ROOT}/testing/scripts/check-css34-windows-sigs.py" "${SERVER_DIR}" \
+  "${SERVER_DIR}/cstrike/addons/sourcemod/gamedata" || fail "css34 Windows signatures do not match server.dll / engine.dll"
+
 DHOOKS_PROBE_SECS="${DHOOKS_PROBE_SECS:-0}"
 SM_DIR="${SERVER_DIR}/cstrike/addons/sourcemod"
 dhooks_dll=""
@@ -257,6 +261,14 @@ require_exts() {
 }
 require_exts "$out"
 
+# Every plugins/*.smx must be listed (and none <Failed>, require_exts above).
+expected_plugins="$(find "${SM_DIR}/plugins" -maxdepth 1 -name '*.smx' | wc -l | tr -d ' ')"
+listed_plugins="$(tr -d '\r' <<<"$out" | grep -Ec '^[[:space:]]*[0-9]+[[:space:]]+"' || true)"
+[[ "${expected_plugins}" -ge 1 ]] || fail "no plugins under ${SM_DIR}/plugins"
+[[ "${listed_plugins}" -eq "${expected_plugins}" ]] \
+  || fail "sm plugins list shows ${listed_plugins} running plugin(s), plugins/ has ${expected_plugins}"
+echo "OK: sm plugins list shows all ${listed_plugins} plugin(s)"
+
 if [[ -n "${LEGACY_PROBE:-}" ]]; then
   grep -q "CSS34 Legacy Probe" <<<"$out" || fail "meta list does not show the PLAPI 11 probe (legacy-plugin bridge)"
   echo "==== css34_legacy_probe.log ===="; cat "${PROBE_LOG}" 2>/dev/null || true
@@ -301,6 +313,9 @@ out="$(rcon "status" "sm exts list")"
 echo "$out"
 grep -q "map     :  ${MAP2}" <<<"$out" || fail "map is not ${MAP2} after changelevel"
 require_exts "$out"
+
+# SourceMod logs (L*.log, errors_*.log) of both maps: same gate as the Linux smoke.
+bash "${ROOT}/testing/scripts/check-sm-logs.sh" "${SM_DIR}/logs" || fail "error markers in SourceMod logs"
 
 rcon "quit" >/dev/null 2>&1 || true
 if [[ "${NATIVE}" == 1 ]]; then echo "Windows smoke test PASSED"; else echo "Wine smoke test PASSED"; fi
