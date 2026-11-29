@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check css34 SDKTools / SDKHooks gamedata vtable offsets against server_i486.so.
 
-Usage: check-css34-vtables.py <server_i486.so> <gamedata dir> [--dump CLASS]
+Usage: check-css34-vtables.py <server_i486.so> <gamedata dir> [--skip FILE]...
+       check-css34-vtables.py <server_i486.so> --dump CLASS
 
 Reads the CCSPlayer (and CWeaponCSBase) vtables straight from the v34 server
 binary, which still ships symbols, and verifies every "linux" offset in
@@ -9,7 +10,9 @@ sdktools.games/game.cstrike.txt, sdkhooks.games/game.cstrike.txt and
 core.games/engine.ep1.txt (DispatchKeyValue) whose
 method is virtual on v34. Offsets for methods that are not virtual on v34
 (e.g. GetMaxHealth) are reported as failures because SM would hook or call an
-unrelated slot. Pure python3 stdlib (no pyelftools) so it runs on CI hosts.
+unrelated slot. --skip FILE leaves out one gamedata file (relative to the
+gamedata dir) for a frozen package built before that file had css34 offsets.
+Pure python3 stdlib (no pyelftools) so it runs on CI hosts.
 """
 import re
 import struct
@@ -212,6 +215,13 @@ def main():
         for i, n in enumerate(load_vtables(args[0], [vt])[vt]):
             print(i, n)
         return 0
+    skip = set()
+    while len(args) > 2 and args[-2] == '--skip':
+        if args[-1] not in CHECKS:
+            print('unknown gamedata file for --skip: ' + args[-1], file=sys.stderr)
+            return 2
+        skip.add(args[-1])
+        args = args[:-2]
     if len(args) != 2:
         print(__doc__, file=sys.stderr)
         return 2
@@ -221,6 +231,9 @@ def main():
     checked = 0
     expected = 0
     for rel, checks in CHECKS.items():
+        if rel in skip:
+            print('SKIP: {0} (--skip)'.format(rel))
+            continue
         offsets = gamedata_offsets('{0}/{1}'.format(gamedata, rel))
         for key, (vt, method) in checks.items():
             if key not in offsets:
