@@ -144,6 +144,8 @@ def load_manifest(path):
         require(isinstance(reason, str) and reason.strip(), "missing known_bad reason for " + tag)
     require(line_parts(data, data["default_line"])["status"] == "active",
             "default_line must be an active CI line")
+    # known_bad: a base tag blocks its pins (every build of them); an exact
+    # <base>-rN names one broken rebuild and leaves the pins usable (#196).
     for name in lines:
         part = line_parts(data, name)
         for tag in [part["tag"]] + part["extra_tags"]:
