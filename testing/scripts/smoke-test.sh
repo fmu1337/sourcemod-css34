@@ -389,7 +389,7 @@ fi
 plugin_errors="$(
   grep -Ei 'Error loading|Failed to load|could not be loaded|Encountered error|Unable to load extension' \
     "${CONSOLE_PROBE_LOG}" 2>/dev/null \
-    | grep -Ev '[Ee]xtension "?(geoip|regex)(\.ext)?(\.so)?("|:| )' \
+    | grep -Eiv 'extension "?(geoip|regex)(\.ext)?(\.so)?("|:| )|file\("(geoip|regex)\.ext' \
     | grep -Ev "${dhooks_expected_failure}" || true
 )"
 if [[ -n "${plugin_errors}" ]]; then
