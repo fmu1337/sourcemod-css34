@@ -346,8 +346,14 @@ fi
 # (upstream CS:S offsets crash GivePlayerItem / GetPlayerWeaponSlot on v34).
 server_so="${SERVER_DIR}/cstrike/bin/server_i486.so"
 vtable_check="${ROOT}/testing/scripts/check-css34-vtables.py"
+vtable_skip=()
+# The frozen sm11 package (1.11, r4) predates the css34 DispatchKeyValue offset
+# in core.games/engine.ep1.txt (#192) and stays frozen: check the rest only.
+if [[ "${SM_VERSION_EXPECT:-}" == 1.11.* ]]; then
+  vtable_skip=(--skip core.games/engine.ep1.txt)
+fi
 if command -v python3 >/dev/null 2>&1 && command -v c++filt >/dev/null 2>&1 && [[ -f "${server_so}" ]]; then
-  if python3 "${vtable_check}" "${server_so}" "${SERVER_DIR}/cstrike/addons/sourcemod/gamedata"; then
+  if python3 "${vtable_check}" "${server_so}" "${SERVER_DIR}/cstrike/addons/sourcemod/gamedata" ${vtable_skip[@]+"${vtable_skip[@]}"}; then
     echo "OK: css34 SDKTools/SDKHooks vtable offsets match server_i486.so"
   else
     echo "FAIL: css34 gamedata vtable offsets do not match server_i486.so" >&2
