@@ -70,8 +70,10 @@ def render(tag, repo, commit, root=ROOT):
     base, part = line_for_tag(mod, data, tag)
     name = part["line"]
     line = data["lines"][name]
-    if base in data["known_bad"]:
-        raise SystemExit("FAIL: {} is known-bad: {}".format(base, data["known_bad"][base]))
+    # The exact tag (one broken -rN), then the base (blocked pins).
+    for bad in (tag, base):
+        if bad in data["known_bad"]:
+            raise SystemExit("FAIL: {} is known-bad: {}".format(bad, data["known_bad"][bad]))
     gh = "https://github.com/"
     sm_url = gh + "alliedmodders/sourcemod/commit/" + part["sm_commit"]
     mm_url = gh + "alliedmodders/metamod-source/commit/" + part["mm_commit"]

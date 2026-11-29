@@ -22,7 +22,7 @@ with reproduction steps are at
 | `0005-sourcemm-api-safe-iface` | a NULL interface factory crashes at load | check for NULL, report the missing interface | — |
 | `0006-gcc10-warnings` | `MIN()` breaks `-Werror` on GCC 10 | replace it in two units | — |
 | `0007-css34-versioning` | shallow clones give a wrong build number | build number from `lines.json`; `CSS34 pack:` line in `sm version` | — |
-| `0008-dbi-connect-options` (sm13 only) | core passes only the fixed `DatabaseInfo` fields to a DB driver | `IDBConnectOptions`: drivers can read any key of a `databases.cfg` entry | — |
+| `0008-dbi-connect-options` (sm13 only) | core passes only the fixed `DatabaseInfo` fields to a DB driver | `IDBConnectOptions`: drivers can read any key of a `databases.cfg` entry, also through clientprefs' copy of it | — |
 | `0009-mysql-tls-options` (sm13 only) | MySQL driver never requests TLS and turns verification off; HeatWave / MySQL 8.4 `REQUIRE SSL` accounts are refused | `ssl_mode` / `ssl_ca` (see README), TLS 1.2+, `utf8mb4` | — |
 | `0010-handlesys-lazy-table` | since 1.11.0.6792 the 2^20-entry handle table is zeroed at startup: +64 MB RSS in every srcds (156 MB vs 82 MB) | `calloc` instead of `new[]` + `memset`: 90 MB | — |
 | `0011-no-gamedata-updater` | `updater.ext` overwrites the css34 gamedata with upstream's (no v34 entries) over plain HTTP | `updater.ext` and `webternet.ext` are not built or loaded | — |
@@ -51,13 +51,15 @@ with reproduction steps are at
 - **CS:S v34 gamedata** (`builder/assets/gamedata/`, checked by `check-css34-gamedata.py`): v34 vtable
   offsets for SDKHooks / SDKTools (upstream's are for Steam CS:S and crash), `HintTextPreByte` (without
   it the v34 client shows no hint text), `HudTextMsg` kept (ClientMod draws it; the stock client may not),
-  no `GetMaxHealth` hook (not virtual on v34; read `m_iMaxHealth` instead), `VPhysicsUpdate` 143.
+  no `GetMaxHealth` hook (not virtual on v34; read `m_iMaxHealth` instead), `VPhysicsUpdate` 143,
+  `DispatchKeyValue` in the core gamedata (`SetEntPropString` on `string_t` fields such as `m_iName`).
 - **Legacy-plugin bridge** (`builder/patches/mm-oldbridge/`): every MM 1.12 package also ships the
   MM 1.10.7 core `metamod.1.ep1`, and MM 1.12 hands PLAPI 7–12 plugins from `metaplugins.ini` to it.
 - **One Metamod loader on Linux**: the package ships `server_i486.so` only. Episode1 appends `_i486.so` to
   the `metamod.vdf` path; `server.so` is MM's loader for L4D2 and newer (`builder/package-metamod.sh`).
 - **Build for old Linux**: manylinux2014 i686 (glibc 2.17, GCC 10), static hidden libstdc++, every ELF
-  checked for GLIBC ≤ 2.17 and unversioned imports (`testing/unversioned-imports.txt`).
+  checked for GLIBC ≤ 2.17 and unversioned imports (`testing/unversioned-imports.txt`), and for build-tree
+  lookup paths (sm13 OpenSSL uses `/etc/ssl`, MariaDB plugins `/usr/local/lib/mariadb/plugin`).
 - **sm13 MySQL stack**: OpenSSL 3.5 LTS and MariaDB Connector/C 3.4.9 built from pinned sources
   (AlliedModders' connector binary is built against OpenSSL 1.1); OpenSSL's libc `getentropy` probe
   compiled out (glibc 2.17).
