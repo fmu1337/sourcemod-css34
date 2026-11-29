@@ -68,8 +68,12 @@ releases/download/lines-index/lines.json      # all lines
 
 `lines.json` is `{line: {tag, sm_version, sm_commit, mm_version, mm_commit, extension_api,
 extension_api_min, metamod_binary, smoke, …}}`. `line-sm11-oldstable` also serves
-`mmsource-legacy-css34-linux.tar.gz` (MM 1.10.7). Pointers are Linux-only. Assets are replaced
-upload-first, updates are serialized per line, and an older tag never moves a pointer back.
+`mmsource-legacy-css34-linux.tar.gz` (MM 1.10.7). Pointers are Linux-only. Updates are serialized per
+line, and an older tag never moves a pointer back. A pointer move uploads the whole new set first
+(packages, `SHA256SUMS`, `VERSIONS.txt`, `lines.json`), then renames each old file aside and the new one
+in; if a rename fails, every file goes back to the old set. GitHub cannot swap assets atomically, so for the
+few seconds of the renames a download can 404 or mix the two sets: an installer retries a 404 and, when
+`SHA256SUMS` does not match, downloads the set again (as `release-smoke.sh` does).
 
 ## The frozen line (`sm11-oldstable`)
 

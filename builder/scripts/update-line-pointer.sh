@@ -19,10 +19,15 @@
 # read-modify-written: it is rebuilt from every line-*/lines.json and checked
 # again after upload (see publish_index).
 #
-# Swap order per asset: upload "<name>.next-<run>" → delete old "<name>" →
-# rename to "<name>". The old file stays downloadable during the whole upload;
-# the only window is the two back-to-back API calls of the swap. GitHub cannot
-# replace an asset atomically, so this is the minimum.
+# Swap (#199): every file of the set (packages, SHA256SUMS, VERSIONS.txt,
+# lines.json) is uploaded as "<name>.next-<run>" first. Then, per file, the live
+# "<name>" is renamed aside to "<name>.prev-<run>" and the upload renamed in. If
+# any rename fails, the whole set is rolled back to the .prev files, so the
+# pointer never stays on a mix of old and new files; the .prev files are deleted
+# once the set is in. GitHub cannot replace an asset atomically: while the set
+# is switched (two back-to-back API calls per file), a download can get a 404
+# or one file of each generation. Clients retry on both, as release-smoke.sh
+# does (a SHA256SUMS mismatch means: download the set again).
 #
 # The release title and notes are rewritten on every run (builder/scripts/pointer-notes.py):
 # GitHub shows a pointer's first publication date, so the page itself says what it
@@ -80,9 +85,8 @@ has_asset() {
   grep -qxF "$2" <<<"$names"
 }
 
-# Two phases (#199): stage_asset uploads <name>.next-<run> (retried), commit_asset
-# renames it over <name>. The package set stages every file before the first
-# rename, so a failed upload leaves the old SM, MM and SHA256SUMS together.
+# Two phases (#199): stage_asset uploads <name>.next-<run> (retried);
+# commit_set renames every staged file in, or rolls the set back.
 stage_asset() {
   local tag="$1" src="$2" name="$3"
   local tmp_name="${name}.next-${RUN_KEY}"
@@ -105,10 +109,79 @@ stage_asset() {
   exit 1
 }
 
+# Live <name> aside to <name>.prev-<run>, the staged upload in. Returns 1 on
+# failure (commit_set rolls back). line-<line> has a single writer.
 commit_asset() {
+  local tag="$1" name="$2"
+  local tmp_name="${name}.next-${RUN_KEY}" prev_name="${name}.prev-${RUN_KEY}"
+  local new_id old_id attempt
+  new_id="$(asset_id "$tag" "$tmp_name")"
+  [[ -n "$new_id" ]] || { echo "staged ${tmp_name} is missing" >&2; return 1; }
+  for attempt in 1 2 3 4 5; do
+    old_id="$(asset_id "$tag" "$name")"
+    if [[ -n "$old_id" ]] && ! gh api -X PATCH "repos/${REPO}/releases/assets/${old_id}" -f name="$prev_name" >/dev/null; then
+      sleep "$attempt"
+      continue
+    fi
+    if gh api -X PATCH "repos/${REPO}/releases/assets/${new_id}" -f name="$name" >/dev/null; then
+      echo "==> ${tag}/${name} ← ${tmp_name}"
+      return 0
+    fi
+    sleep "$attempt"
+  done
+  echo "could not rename ${tag}/${tmp_name} → ${name}" >&2
+  return 1
+}
+
+# Put <name>.prev-<run> back as <name> (the new file, if in, is deleted).
+restore_asset() {
+  local tag="$1" name="$2" prev_id cur_id attempt
+  prev_id="$(asset_id "$tag" "${name}.prev-${RUN_KEY}")"
+  [[ -n "$prev_id" ]] || return 0
+  for attempt in 1 2 3 4 5; do
+    cur_id="$(asset_id "$tag" "$name")"
+    if [[ -n "$cur_id" ]]; then
+      gh api -X DELETE "repos/${REPO}/releases/assets/${cur_id}" >/dev/null 2>&1 || true
+    fi
+    if gh api -X PATCH "repos/${REPO}/releases/assets/${prev_id}" -f name="$name" >/dev/null; then
+      echo "==> ${tag}/${name} rolled back" >&2
+      return 0
+    fi
+    sleep "$attempt"
+  done
+  echo "could not roll back ${tag}/${name} (left as ${name}.prev-${RUN_KEY})" >&2
+  return 1
+}
+
+# commit_set <tag> <name>...: all staged files in, or all of them back out.
+commit_set() {
+  local tag="$1" name back id
+  shift
+  for name in "$@"; do
+    if ! commit_asset "$tag" "$name"; then
+      echo "==> switching ${tag} failed at ${name}; rolling back $*" >&2
+      for back in "$@"; do
+        restore_asset "$tag" "$back" || true
+      done
+      exit 1
+    fi
+  done
+  for name in "$@"; do
+    id="$(asset_id "$tag" "${name}.prev-${RUN_KEY}")"
+    if [[ -n "$id" ]]; then
+      gh api -X DELETE "repos/${REPO}/releases/assets/${id}" >/dev/null 2>&1 || true
+    fi
+  done
+}
+
+# lines-index/lines.json has a writer per line (parallel runs): its staged
+# upload replaces whatever is live, and publish_index rebuilds and checks it
+# afterwards, so a lost write is redone by the last writer.
+replace_asset() {
   local tag="$1" src="$2" name="$3"
   local tmp_name="${name}.next-${RUN_KEY}"
   local new_id old_id attempt
+  stage_asset "$tag" "$src" "$name"
   new_id="$(asset_id "$tag" "$tmp_name")"
   [[ -n "$new_id" ]] || { echo "staged ${tmp_name} is missing" >&2; exit 1; }
   for attempt in 1 2 3 4 5; do
@@ -128,20 +201,25 @@ commit_asset() {
   exit 1
 }
 
-swap_asset() {
-  stage_asset "$@"
-  commit_asset "$@"
-}
-
-# Staged <name>.next-<run> files that a failed earlier run left on the pointer
-# (one writer per line-<line>, so none of them belongs to a running job).
+# Files a failed earlier run left on the pointer (one writer per line-<line>,
+# so none of them belongs to a running job): staged <name>.next-<run> uploads
+# are deleted; a <name>.prev-<run> goes back to <name> if that is missing (the
+# run died between its two renames), else it is deleted.
 drop_stale_staged() {
-  local tag="$1" id
-  while read -r id; do
+  local tag="$1" id name base
+  while read -r id name; do
     [[ -n "$id" ]] || continue
+    if [[ "$name" == *.prev-* ]]; then
+      base="${name%.prev-*}"
+      if [[ -z "$(asset_id "$tag" "$base")" ]] &&
+          gh api -X PATCH "repos/${REPO}/releases/assets/${id}" -f name="$base" >/dev/null; then
+        echo "==> ${tag}/${base} restored from ${name}" >&2
+        continue
+      fi
+    fi
     gh api -X DELETE "repos/${REPO}/releases/assets/${id}" >/dev/null 2>&1 || true
   done < <(gh api "repos/${REPO}/releases/tags/${tag}" \
-    -q ".assets[] | select((.name | test(\"[.]next-[0-9]+-[0-9]+$\")) and (.name | endswith(\".next-${RUN_KEY}\") | not)) | .id" 2>/dev/null || true)
+    -q ".assets[] | select((.name | test(\"[.](next|prev)-[0-9]+-[0-9]+$\")) and (.name | endswith(\"-${RUN_KEY}\") | not)) | \"\\(.id) \\(.name)\"" 2>/dev/null || true)
 }
 
 # Merge every published line-*/lines.json into one {line: entry} document.
@@ -177,7 +255,7 @@ publish_index() {
   local attempt
   for attempt in 1 2 3 4 5; do
     build_index "${work}/index.json"
-    swap_asset "$INDEX_TAG" "${work}/index.json" lines.json
+    replace_asset "$INDEX_TAG" "${work}/index.json" lines.json
     sleep $((5 + RANDOM % 10))
     build_index "${work}/index.check.json"
     if cmp -s "${work}/index.json" "${work}/index.check.json"; then
@@ -303,22 +381,23 @@ if [[ "$SMOKE" == "pass" ]]; then
     sums+=(mmsource-legacy-css34-linux.tar.gz)
   fi
   (cd "$work" && sha256sum "${sums[@]}" > SHA256SUMS)
-  sums+=(SHA256SUMS)
-  drop_stale_staged "$PTR_TAG"
-  for f in "${sums[@]}"; do
-    stage_asset "$PTR_TAG" "${work}/${f}" "$f"
-  done
-  for f in "${sums[@]}"; do
-    commit_asset "$PTR_TAG" "${work}/${f}" "$f"
-  done
   python3 "$HERE/release-versions.py" --repo "$REPO" \
     --tag "$SRC_TAG" --pointer "$PTR_TAG" --sm-linux "$SM_PKG" --mm-linux "$MM_PKG" \
     ${LEGACY_MM_PKG:+--mm-legacy-linux "$LEGACY_MM_PKG"} > "${work}/VERSIONS.txt"
-  swap_asset "$PTR_TAG" "${work}/VERSIONS.txt" VERSIONS.txt
+  set_files=("${sums[@]}" SHA256SUMS VERSIONS.txt lines.json)
 elif has_asset "$PTR_TAG" SHA256SUMS; then
   gh release download "$PTR_TAG" --repo "$REPO" -p SHA256SUMS -D "$work"
+  set_files=()
+else
+  set_files=()
 fi
-swap_asset "$PTR_TAG" "$line_json" lines.json
+# A failed smoke only records the candidate in lines.json (${work}/lines.json).
+[[ "${#set_files[@]}" -gt 0 ]] || set_files=(lines.json)
+drop_stale_staged "$PTR_TAG"
+for f in "${set_files[@]}"; do
+  stage_asset "$PTR_TAG" "${work}/${f}" "$f"
+done
+commit_set "$PTR_TAG" "${set_files[@]}"
 notes_args=(--repo "$REPO" --line "$LINE" --lines-json "$line_json")
 [[ ! -f "${work}/SHA256SUMS" ]] || notes_args+=(--sums "${work}/SHA256SUMS")
 python3 "$HERE/pointer-notes.py" "${notes_args[@]}" > "${work}/notes.md"
