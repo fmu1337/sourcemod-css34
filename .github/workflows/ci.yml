@@ -163,7 +163,9 @@ jobs:
         with:
           path: packages
           # run_attempt: "Re-run all jobs" tests its own build, not attempt 1's.
-          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-${{ github.run_attempt }}
+          # "--" ends the line name, so the restore-keys prefix of one line
+          # (sm13-mm20--) never matches a longer one (sm13-mm20-khook--).
+          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--${{ github.run_attempt }}
 
   build-windows:
     needs: plan
@@ -383,8 +385,8 @@ jobs:
         with:
           path: packages
           # This attempt's build, else (re-run of failed jobs only) the newest one of this run.
-          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-${{ github.run_attempt }}
-          restore-keys: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-
+          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--${{ github.run_attempt }}
+          restore-keys: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--
           fail-on-cache-miss: true
 
       - name: Restore cached server tree
@@ -517,8 +519,8 @@ jobs:
         with:
           path: packages
           # This attempt's build, else (re-run of failed jobs only) the newest one of this run.
-          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-${{ github.run_attempt }}
-          restore-keys: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-
+          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--${{ github.run_attempt }}
+          restore-keys: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--
           fail-on-cache-miss: true
 
       - name: Restore cached server tree
@@ -621,8 +623,8 @@ jobs:
         with:
           path: packages
           # This attempt's build, else (re-run of failed jobs only) the newest one of this run.
-          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-${{ github.run_attempt }}
-          restore-keys: css34-pkg-${{ github.run_id }}-${{ matrix.line }}-
+          key: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--${{ github.run_attempt }}
+          restore-keys: css34-pkg-${{ github.run_id }}-${{ matrix.line }}--
           fail-on-cache-miss: true
 
       - name: Restore cached server tree

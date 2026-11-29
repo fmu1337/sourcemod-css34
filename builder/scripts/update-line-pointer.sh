@@ -133,6 +133,17 @@ swap_asset() {
   commit_asset "$@"
 }
 
+# Staged <name>.next-<run> files that a failed earlier run left on the pointer
+# (one writer per line-<line>, so none of them belongs to a running job).
+drop_stale_staged() {
+  local tag="$1" id
+  while read -r id; do
+    [[ -n "$id" ]] || continue
+    gh api -X DELETE "repos/${REPO}/releases/assets/${id}" >/dev/null 2>&1 || true
+  done < <(gh api "repos/${REPO}/releases/tags/${tag}" \
+    -q ".assets[] | select((.name | test(\"[.]next-[0-9]+-[0-9]+$\")) and (.name | endswith(\".next-${RUN_KEY}\") | not)) | .id" 2>/dev/null || true)
+}
+
 # Merge every published line-*/lines.json into one {line: entry} document.
 build_index() {
   local out="$1" dir="${work}/index-src"
@@ -293,6 +304,7 @@ if [[ "$SMOKE" == "pass" ]]; then
   fi
   (cd "$work" && sha256sum "${sums[@]}" > SHA256SUMS)
   sums+=(SHA256SUMS)
+  drop_stale_staged "$PTR_TAG"
   for f in "${sums[@]}"; do
     stage_asset "$PTR_TAG" "${work}/${f}" "$f"
   done

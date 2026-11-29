@@ -560,8 +560,10 @@ jobs:
             if [[ -n "${current}" && "${current}" != "${TAG}" ]]; then
               when() { gh api "repos/${GITHUB_REPOSITORY}/commits/$1" -q '.commit.committer.date | fromdateiso8601'; }
               rnum() { if [[ "$1" =~ -r([0-9]+)$ ]]; then echo "${BASH_REMATCH[1]}"; else echo 1; fi; }
-              cur_t="$(when "${current}")"
-              new_t="$(when "${TAG}")"
+              # Best effort: a lookup failure (tag gone, API error) moves Latest
+              # as before instead of failing promote.
+              cur_t="$(when "${current}" || echo 0)"
+              new_t="$(when "${TAG}" || echo 0)"
               if (( cur_t > new_t )) || { (( cur_t == new_t )) && (( $(rnum "${current}") > $(rnum "${TAG}") )); }; then
                 echo "::notice::Latest stays on ${current} (newer than ${TAG})"
                 LATEST=false
