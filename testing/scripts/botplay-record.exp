@@ -208,10 +208,25 @@ while {[clock seconds] < $end_at} {
 
 # DHOOKS_UNLOAD_TEST=1: unload the DHooks probe and dhooks.ext on the live
 # server, then keep playing through a level change (entity destructors,
-# LevelShutdown) with no DHooks hook left behind, and load dhooks again.
+# LevelShutdown) with no DHooks hook left behind, load dhooks again and then
+# the probe. The probe's .smx is moved out of plugins/ meanwhile: a level
+# change (ours, or the rotation's) would load it again on its own while
+# dhooks.ext is out, and on sm12 that copy then ran with its DHooks natives
+# unbound ("Native is not bound" for each bot, weekly 2026-11-29).
 if {[info exists env(DHOOKS_UNLOAD_TEST)] && $env(DHOOKS_UNLOAD_TEST) eq "1"} {
     set timeout 10
+    set dh_smx "${server_dir}/cstrike/addons/sourcemod/plugins/css34_dhooks_probe.smx"
+    set dh_aside "${server_dir}/cstrike/addons/sourcemod/css34_dhooks_probe.smx.unloaded"
     send "sm plugins unload css34_dhooks_probe\r"
+    expect {
+        -re {unloaded successfully|will be unloaded on the next frame} {}
+        eof { puts stderr "srcds exited while unloading the DHooks probe"; exit 10 }
+        timeout { puts stderr "timeout unloading the DHooks probe"; exit 10 }
+    }
+    if {[catch {file rename -force $dh_smx $dh_aside} err]} {
+        puts stderr "cannot move the DHooks probe aside: $err"
+        exit 10
+    }
     sleep 2
     send "sm exts list\r"
     set dh_index ""
@@ -252,12 +267,22 @@ if {[info exists env(DHOOKS_UNLOAD_TEST)] && $env(DHOOKS_UNLOAD_TEST) eq "1"} {
     expect {
         -re {Loaded extension dhooks} {}
         -re {Extension dhooks\S* is already loaded} {
-            # changelevel loads the unloaded css34_dhooks_probe again from
-            # plugins/, and its <dhooks> include autoloads the extension.
-            puts stderr "dhooks.ext was loaded again by the level change"
+            puts stderr "FAIL: dhooks.ext was loaded again while the probe was out"
+            exit 10
         }
         eof { puts stderr "srcds exited while reloading dhooks"; exit 10 }
         timeout { puts stderr "timeout reloading dhooks"; exit 10 }
+    }
+    if {[catch {file rename -force $dh_aside $dh_smx} err]} {
+        puts stderr "cannot put the DHooks probe back: $err"
+        exit 10
+    }
+    send "sm plugins load css34_dhooks_probe\r"
+    expect {
+        -re {Loaded plugin css34_dhooks_probe} {}
+        -re {css34_dhooks_probe\S* is already loaded} {}
+        eof { puts stderr "srcds exited while loading the DHooks probe again"; exit 10 }
+        timeout { puts stderr "timeout loading the DHooks probe again"; exit 10 }
     }
     puts stderr "OK: DHooks unload / reload on a live server"
 }
