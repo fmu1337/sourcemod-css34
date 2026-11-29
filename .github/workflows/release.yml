@@ -103,8 +103,8 @@ jobs:
             if [[ "$tag" =~ ^(.+)-r[0-9]+$ ]]; then
               base="${BASH_REMATCH[1]}"
             fi
-            # known_bad names single releases: test the exact tag (-rN included).
-            if css34_tag_is_known_bad "$tag"; then
+            # The exact tag (one broken -rN), then the base (blocked pins).
+            if css34_tag_is_known_bad "$tag" || css34_tag_is_known_bad "$base"; then
               echo "repoint_tag $tag is known-bad and cannot be published as a pointer" >&2
               exit 1
             fi
@@ -154,7 +154,8 @@ jobs:
             if [[ "${tag}" =~ ^(.+)-r[0-9]+$ ]]; then
               base="${BASH_REMATCH[1]}"
             fi
-            if css34_tag_is_known_bad "${tag}"; then
+            # The exact tag (one broken -rN), then the base (blocked pins).
+            if css34_tag_is_known_bad "${tag}" || css34_tag_is_known_bad "${base}"; then
               known_bad=1
             fi
             line="$(css34_line_for_tag "${base}")" || {

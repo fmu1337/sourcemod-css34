@@ -95,11 +95,6 @@ class ReleaseNotes(unittest.TestCase):
             self.assertIn("FAIL: {}-r3 is known-bad".format(tag), res.stderr)
             self.assertNotIn("Traceback", res.stderr)
             self.assertEqual(notes(tag + "-r4", root).returncode, 0)
-            # A known-bad base no longer blocks its -rN fixes.
-            data["known_bad"][tag] = "test: broken"
-            (root / "builder/lines.json").write_text(json.dumps(data))
-            self.assertNotEqual(notes(tag, root).returncode, 0)
-            self.assertEqual(notes(tag + "-r4", root).returncode, 0)
 
 
 def workflow_jobs():

@@ -184,13 +184,14 @@ class UpstreamBumpTest(unittest.TestCase):
             self.assertIn(reason, res.stderr)
         bad = json.loads(json.dumps(data))
         sm13_tag = "1.13.0.{}-mm1.12.0".format(data["pins"]["SM_LATEST_13"]["rev"])
-        # known_bad names single releases (#196): a known-bad build is skipped,
-        # the next one gets a new -rN instead of being refused.
-        bad["known_bad"][sm13_tag] = "test"
-        self.assertEqual(self.next_tag(bad, "sm13-latest", []).stdout.split(), [sm13_tag + "-r2"])
+        # A known-bad -rN is skipped (#196); a known-bad base blocks the pins.
         bad["known_bad"][sm13_tag + "-r3"] = "test"
-        self.assertEqual(self.next_tag(bad, "sm13-latest", [sm13_tag + "-r2"]).stdout.split(),
+        self.assertEqual(self.next_tag(bad, "sm13-latest", [sm13_tag, sm13_tag + "-r2"]).stdout.split(),
                          [sm13_tag + "-r4"])
+        bad["known_bad"][sm13_tag] = "test"
+        res = self.next_tag(bad, "sm13-latest", [], check=False)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("known-bad", res.stderr)
 
 
 class TagWorkflowTest(unittest.TestCase):
