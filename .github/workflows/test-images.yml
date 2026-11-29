@@ -54,6 +54,7 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     outputs:
       build: ${{ steps.plan.outputs.build }}
       # Full rows by image name; `build` holds only the names (job names).
@@ -209,6 +210,7 @@ jobs:
       always() && needs.plan.outputs.count != '0' && needs.plan.outputs.push == 'true' &&
       needs.build.result != 'cancelled' && needs.build.result != 'skipped'
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -271,7 +273,7 @@ jobs:
       - name: App token
         id: app
         if: github.event_name != 'pull_request' && steps.record.outputs.changed == '1'
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BUMP_APP_ID }}
           private-key: ${{ secrets.BUMP_APP_KEY }}

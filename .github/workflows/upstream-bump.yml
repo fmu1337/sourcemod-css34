@@ -42,14 +42,18 @@ on:
 permissions:
   contents: read
 
+# Release runs are grouped per pushed commit: one shared group holds one
+# running + one pending run, and a third quick merge cancelled the pending one,
+# so that line never got its tag (#199). Each push diffs its own before..sha.
 concurrency:
-  group: upstream-bump-${{ github.event_name == 'push' && 'release' || 'bump' }}
+  group: upstream-bump-${{ github.event_name == 'push' && format('release-{0}', github.sha) || 'bump' }}
   cancel-in-progress: false
 
 jobs:
   plan:
     if: github.event_name != 'push'
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     outputs:
       targets: ${{ steps.plan.outputs.targets }}
     steps:
@@ -101,7 +105,7 @@ jobs:
 
       - name: App token
         id: app
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BUMP_APP_ID }}
           private-key: ${{ secrets.BUMP_APP_KEY }}
@@ -264,6 +268,7 @@ jobs:
   release:
     if: github.event_name == 'push'
     runs-on: ubuntu-22.04
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -306,7 +311,7 @@ jobs:
       - name: App token
         if: steps.tags.outputs.tags != ''
         id: app
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BUMP_APP_ID }}
           private-key: ${{ secrets.BUMP_APP_KEY }}
@@ -320,7 +325,43 @@ jobs:
           set -euo pipefail
           git remote set-url origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           for tag in $TAGS; do
-            git tag "$tag" "$GITHUB_SHA"
-            git push origin "refs/tags/${tag}"
-            echo "::notice::pushed ${tag} at ${GITHUB_SHA:0:8}"
+            # A re-run after a partial push must not add <base>-r2 next to the
+            # tag it already pushed (same guard as release-tag.yml).
+            base="${tag%-r[0-9]*}"
+            skip=""
+            while read -r other; do
+              if [[ "$other" == "$base" || "$other" =~ ^${base//./\\.}-r[0-9]+$ ]]; then
+                skip="$other"
+              fi
+            done < <(git tag --points-at "$GITHUB_SHA")
+            if [[ -n "$skip" ]]; then
+              echo "::notice::${GITHUB_SHA:0:8} already carries ${skip}; not pushing ${tag}"
+              continue
+            fi
+            # Release runs of different commits run in parallel: if another
+            # one pushed this -rN first, fetch the tags and take the next one.
+            pushed=""
+            for attempt in 1 2 3 4 5; do
+              git tag -f "$tag" "$GITHUB_SHA" >/dev/null
+              if git push origin "refs/tags/${tag}"; then
+                pushed=1
+                break
+              fi
+              git tag -d "$tag" >/dev/null
+              sleep $((attempt * 3))
+              git fetch --quiet --tags --force origin
+              if git tag --points-at "$GITHUB_SHA" | grep -qE "^${base//./\\.}(-r[0-9]+)?$"; then
+                echo "::notice::${GITHUB_SHA:0:8} got a tag of ${base} meanwhile; not pushing ${tag}"
+                pushed=skip
+                break
+              fi
+              tag="$(git tag -l | python3 -c 'import importlib.util as u, sys; s = u.spec_from_file_location("b", "builder/scripts/upstream-bump.py"); b = u.module_from_spec(s); s.loader.exec_module(b); print(b.next_free_tag(sys.argv[1], sys.stdin.read().split()))' "$base")"
+              echo "::notice::tag taken by a parallel run; retrying as ${tag}"
+            done
+            if [[ "$pushed" == 1 ]]; then
+              echo "::notice::pushed ${tag} at ${GITHUB_SHA:0:8}"
+            elif [[ -z "$pushed" ]]; then
+              echo "::error::could not push a tag of ${base} at ${GITHUB_SHA:0:8}"
+              exit 1
+            fi
           done
