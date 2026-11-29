@@ -396,7 +396,7 @@ jobs:
           key: ${{ needs.prepare-server.outputs.server_key }}
           fail-on-cache-miss: true
 
-      - name: Start MariaDB and MySQL 8.4 with TLS for the MySQL probe (T4.5)
+      - name: Start MariaDB, MySQL 8.4 (TLS, T4.5) and PostgreSQL for the database probes
         run: bash testing/scripts/mysql-tls-server.sh start .ci-mysql-tls
 
       - name: Smoke test ${{ matrix.line }} in ${{ matrix.image_name }}
@@ -468,9 +468,11 @@ jobs:
               # T4.5: TLS through the static OpenSSL of dbi.mysql.ext (skipped
               # when the extension links none) and ssl_mode / ssl_ca from srcds.
               testing/scripts/mysql-tls-test.sh
+              # Queries through dbi.sqlite, dbi.pgsql and dbi.mysql (#201).
+              testing/scripts/db-query-test.sh
             '
 
-      - name: Stop MariaDB and MySQL
+      - name: Stop MariaDB, MySQL and PostgreSQL
         if: always()
         run: bash testing/scripts/mysql-tls-server.sh stop
 
@@ -484,6 +486,7 @@ jobs:
           path: |
             .ci-server/smoke.log
             .ci-server/mysql-tls.log*
+            .ci-server/db-query.log*
             .ci-server/legacy-bridge.log*
             .ci-server/console-probe.log
             .ci-server/testsuite/
