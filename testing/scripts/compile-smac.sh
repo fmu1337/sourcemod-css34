@@ -4,7 +4,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 CACHE_DIR="${CACHE_DIR:-${ROOT}/.ci-cache}"
-SMAC_SRC="${SMAC_SRC:-${CACHE_DIR}/smac_v34}"
+# Only the default cache checkout is ours to delete and fetch again; a
+# caller's SMAC_SRC at another commit fails instead.
+SMAC_SRC_DEFAULT="${CACHE_DIR}/smac_v34"
+SMAC_SRC="${SMAC_SRC:-${SMAC_SRC_DEFAULT}}"
 SMAC_REF="${SMAC_REF:-https://github.com/fmu1337/smac_v34.git}"
 # Pinned smac_v34 commit; move it on purpose, like every other pin.
 SMAC_COMMIT="${SMAC_COMMIT:-3f7cab2d65bca546cd0b42431e35f62ca5c9aa67}"
@@ -25,6 +28,10 @@ fetch_smac_src() {
     if [[ "$(git -C "${SMAC_SRC}" rev-parse HEAD 2>/dev/null)" == "${SMAC_COMMIT}" ]]; then
       echo "Using cached SMAC source at ${SMAC_SRC} (${SMAC_COMMIT})"
       return 0
+    fi
+    if [[ "${SMAC_SRC}" != "${SMAC_SRC_DEFAULT}" ]]; then
+      echo "FAIL: SMAC_SRC=${SMAC_SRC} is not at ${SMAC_COMMIT}; check that commit out there or unset SMAC_SRC" >&2
+      exit 1
     fi
     echo "Cached SMAC source is not at ${SMAC_COMMIT}; fetching again"
     rm -rf "${SMAC_SRC}"
