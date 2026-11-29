@@ -42,6 +42,11 @@ the `test-images/update` PR.
 8. sm13 MySQL TLS: against MariaDB 11.8, MySQL 8.4 and MySQL 8.4 without TLS
    (`mysql-tls-server.sh`, `mysql-tls-test.sh`) every `ssl_mode` behaves as documented, a plaintext login
    to a `REQUIRE SSL` account and a wrong CA are refused.
+9. Database queries (`db-query-test.sh`, `css34_db_probe`): through `dbi.sqlite`, `dbi.pgsql` (PostgreSQL
+   17) and `dbi.mysql` (MariaDB 11.8, every line) a table is created, a row with a quote and UTF-8 goes in
+   through `Escape`, comes back unchanged, is updated and the table dropped, once on the main thread and
+   once as a `Transaction` after a threaded connect. PostgreSQL logins: md5 works on both lines, SCRAM
+   works on sm13 and is refused by sm12's libpq 9.6, a wrong password reports the server's error.
 
 The server tree comes from `fetch-server.sh` → `apply-valve-rc-fix.sh` → `apply-srcds-patch.sh`
 (memcpy → memmove rewrite of the v34 binaries, [docs/bufferfix.md](docs/bufferfix.md)) →
