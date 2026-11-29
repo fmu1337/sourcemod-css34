@@ -75,17 +75,31 @@ if args[0] == "api":
     if args[1] == "-X":
         method, path = args[2], args[3]
         aid = int(path.rsplit("/", 1)[1])
+        new = opt("-f").split("=", 1)[1] if method == "PATCH" else None
         for rel in rels.values():
             for name, i in list(rel["assets"].items()):
                 if i == aid:
+                    # FAKE_FAIL_RENAME=<name>: renaming an upload (.next-) to <name>
+                    # fails, as a 5xx would; the rollback's renames work.
+                    if new is not None and ".next-" in name and new == os.environ.get("FAKE_FAIL_RENAME"):
+                        sys.exit(1)
+                    if new is not None and new in rel["assets"]:
+                        sys.exit(1)  # 422 already_exists
                     del rel["assets"][name]
-                    if method == "PATCH":
-                        rel["assets"][opt("-f").split("=", 1)[1]] = aid
+                    if new is not None:
+                        rel["assets"][new] = aid
         save(); sys.exit(0)
     m = re.match(r"repos/[^/]+/[^/]+/releases/tags/(.+)$", args[1])
     if m:
+        assets = rels.get(m.group(1), {"assets": {}})["assets"]
+        stale = re.search(r'endswith\("(-[^"]+)"\)', opt("-q"))
+        if stale:  # drop_stale_staged: "<id> <name>" of other runs' .next/.prev files
+            for name, i in assets.items():
+                if re.search(r"[.](next|prev)-[0-9]+-[0-9]+$", name) and not name.endswith(stale.group(1)):
+                    print(i, name)
+            sys.exit(0)
         name = re.search(r'select\(\.name == "([^"]+)"\)', opt("-q")).group(1)
-        aid = rels.get(m.group(1), {"assets": {}})["assets"].get(name)
+        aid = assets.get(name)
         if aid:
             print(aid)
         sys.exit(0)
@@ -188,6 +202,45 @@ class UpdateLinePointerTest(unittest.TestCase):
         ptr = self.state()["line-sm13-latest"]
         self.assertEqual(sorted(ptr["assets"]), ["lines.json"])
         self.assertEqual(ptr["title"], "line-sm13-latest (no passing build yet)")
+
+    def live(self):
+        return {n: self.asset("line-sm13-latest", n) for n in self.state()["line-sm13-latest"]["assets"]
+                if ".next-" not in n and ".prev-" not in n}
+
+    def test_failed_rename_rolls_back_the_whole_set(self):
+        self.assertEqual(self.run_pointer("1.13.0.7478-mm1.12.0-r5").returncode, 0)
+        before = self.live()
+        package(self.sm, "addons/sourcemod/css34-package.json", dict(MANIFEST, sm_version="1.13.0.9999"))
+        # SM, MM and SHA256SUMS are already switched when VERSIONS.txt fails.
+        self.env["FAKE_FAIL_RENAME"] = "VERSIONS.txt"
+        res = self.run_pointer("1.13.0.7478-mm1.12.0-r6", src_time="200")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("rolling back", res.stderr)
+        self.assertEqual(self.live(), before, "the pointer serves the old set, not a mix")
+        self.assertFalse([n for n in self.state()["line-sm13-latest"]["assets"] if ".prev-" in n])
+        # The next run (another run id) clears the staged leftovers and switches.
+        del self.env["FAKE_FAIL_RENAME"]
+        self.env["GITHUB_RUN_ID"] = "2"
+        res = self.run_pointer("1.13.0.7478-mm1.12.0-r6", src_time="200")
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        ptr = self.state()["line-sm13-latest"]
+        self.assertFalse([n for n in ptr["assets"] if ".next-" in n or ".prev-" in n], ptr["assets"])
+        self.assertEqual(self.asset("line-sm13-latest", "sourcemod-css34-linux.tar.gz"), self.sm.read_bytes())
+        self.assertIn("tag=1.13.0.7478-mm1.12.0-r6\n", self.asset("line-sm13-latest", "VERSIONS.txt").decode())
+
+    def test_file_left_aside_by_a_dead_run_is_restored(self):
+        self.assertEqual(self.run_pointer("1.13.0.7478-mm1.12.0-r5").returncode, 0)
+        before = self.live()
+        # A run died between its two renames: SHA256SUMS is only there as .prev.
+        st = json.loads((self.fake / "state.json").read_text())
+        assets = st["releases"]["line-sm13-latest"]["assets"]
+        assets["SHA256SUMS.prev-7-1"] = assets.pop("SHA256SUMS")
+        (self.fake / "state.json").write_text(json.dumps(st))
+        self.env["GITHUB_RUN_ID"] = "2"
+        res = self.run_pointer("1.13.0.7478-mm1.12.0-r6", smoke="fail", src_time="200")
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.live()["SHA256SUMS"], before["SHA256SUMS"])
+        self.assertFalse([n for n in self.state()["line-sm13-latest"]["assets"] if ".prev-" in n])
 
 
 class ReleaseVersionsTest(unittest.TestCase):

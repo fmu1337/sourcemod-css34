@@ -41,12 +41,24 @@ fetch() {
   curl -fL --retry 8 --retry-delay 5 --retry-all-errors -o "${OUT_DIR}/$1" "${BASE_URL}/$1"
 }
 
-echo "==> Downloading ${BASE_URL}/{${SM_ASSET},${MM_ASSET}}"
-fetch "${SM_ASSET}"
-fetch "${MM_ASSET}"
-if [[ -n "${SUMS_ASSET}" ]]; then
-  fetch "${SUMS_ASSET}"
+sums_ok() {
   (cd "${OUT_DIR}" && grep -E "  (${SM_ASSET}|${MM_ASSET})\$" "${SUMS_ASSET}" | sha256sum -c -)
+}
+
+echo "==> Downloading ${BASE_URL}/{${SM_ASSET},${MM_ASSET}}"
+for attempt in 1 2 3; do
+  fetch "${SM_ASSET}"
+  fetch "${MM_ASSET}"
+  [[ -n "${SUMS_ASSET}" ]] || break
+  fetch "${SUMS_ASSET}"
+  sums_ok && break
+  # A pointer switches its files one by one (update-line-pointer.sh, #199): a
+  # download during the switch can mix both sets. Take the set again.
+  [[ "${attempt}" -lt 3 ]] || { echo "FAIL: ${SUMS_ASSET} does not match after 3 downloads" >&2; exit 1; }
+  echo "==> ${SUMS_ASSET} mismatch (attempt ${attempt}); downloading the set again"
+  sleep 20
+done
+if [[ -n "${SUMS_ASSET}" ]]; then
   for a in "${SM_ASSET}" "${MM_ASSET}"; do
     grep -Eq "  ${a}\$" "${OUT_DIR}/${SUMS_ASSET}" || { echo "FAIL: ${a} not in ${SUMS_ASSET}" >&2; exit 1; }
   done
