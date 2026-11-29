@@ -6,7 +6,7 @@ name: Release tag
 # secrets.BUMP_APP_KEY): a tag pushed with GITHUB_TOKEN would not start release.yml.
 #
 # The tag is computed, never typed: `upstream-bump.py next-tag` reads lines.json of the
-# commit being tagged, refuses frozen / retired / non-pointer lines and known-bad tags,
+# commit being tagged, refuses frozen / retired / non-pointer lines and pins whose base tag is known-bad, skips known-bad -rN,
 # and picks the next free `-r<N>`. `expected_tag`, when given, must match it, so a
 # repeated dispatch cannot silently push the following revision.
 on:

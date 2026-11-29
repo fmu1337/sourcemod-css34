@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise pin generation and drift failures in an isolated repository copy."""
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -364,6 +365,7 @@ class LinesTest(unittest.TestCase):
         self.assertEqual((self.root / "builder/versions.env").read_bytes(), original)
 
     def test_known_bad_pointer_pin_is_rejected(self):
+        # A known-bad base tag blocks its pins on a pointer line.
         target = self.root / "builder/lines.json"
         data = json.loads(target.read_text())
         data["pins"]["SM_LATEST"]["rev"] = 7245
@@ -371,6 +373,19 @@ class LinesTest(unittest.TestCase):
         original = (self.root / "builder/versions.env").read_bytes()
         self.assertIn("known-bad tag", self.run_command("check", False).stderr)
         self.assertEqual((self.root / "builder/versions.env").read_bytes(), original)
+
+    def test_known_bad_rebuild_of_pointer_pin_is_allowed(self):
+        # An exact <base>-rN names one broken rebuild; the pins stay usable (#196).
+        target = self.root / "builder/lines.json"
+        data = json.loads(target.read_text())
+        spec = importlib.util.spec_from_file_location("lines_mod", self.root / "builder/lines.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        base = mod.line_parts(data, "sm13-latest")["tag"]
+        data["known_bad"][base + "-r2"] = "test: broken rebuild"
+        target.write_text(json.dumps(data))
+        self.run_command("gen")
+        self.run_command("check")
 
     def test_allow_failure_is_rejected(self):
         target = self.root / "builder/lines.json"
