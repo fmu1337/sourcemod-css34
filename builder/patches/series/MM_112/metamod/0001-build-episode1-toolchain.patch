@@ -1,7 +1,7 @@
-css34: episode1 build: tier1 before vstdlib, pthread/rt/gcc_s NEEDED, C++ link driver, GCC 10 flags, hidden static libstdc++
+css34: episode1 build: tier1 before vstdlib, pthread/rt/gcc_s NEEDED, C++ link driver, GCC 10 flags
 
 diff --git a/AMBuildScript b/AMBuildScript
-index eeedafb9e9956268159a83027cecb1a7b3e2ee1d..64da20ff0067686788c6b22427c3559a805da62e 100644
+index 80273215211b04c064694accc4960cd0a68b3a41..4541190ef0c24b608dc47d77fabd6828851b434c 100644
 --- a/AMBuildScript
 +++ b/AMBuildScript
 @@ -54,6 +54,10 @@ class MMSConfig(object):
@@ -15,22 +15,18 @@ index eeedafb9e9956268159a83027cecb1a7b3e2ee1d..64da20ff0067686788c6b22427c3559a
    def use_auto_versioning(self):
      if builder.backend != 'amb2':
        return False
-@@ -229,10 +233,12 @@ class MMSConfig(object):
+@@ -229,7 +233,9 @@ class MMSConfig(object):
      if cxx.target.platform == 'linux':
        cxx.defines += ['LINUX', '_LINUX', 'POSIX', '_FILE_OFFSET_BITS=64']
        if cxx.family == 'gcc':
 -        cxx.linkflags += ['-static-libgcc']
-+        # css34: libgcc_s stays dynamic; hide static libstdc++ (GCC 10 / glibc 2.17)
++        # css34: libgcc_s stays dynamic (GCC 10 / glibc 2.17). Upstream --exclude-libs,ALL hides static libstdc++.
 +        cxx.linkflags += ['-lgcc_s']
 +        cxx.cxxflags += ['-Wno-format-truncation', '-Wno-stringop-truncation', '-Wno-volatile']
        elif cxx.family == 'clang':
          cxx.linkflags += ['-lgcc_eh']
--      cxx.linkflags += ['-static-libstdc++']
-+      cxx.linkflags += ['-static-libstdc++', '-Wl,--exclude-libs=libstdc++.a:libsupc++.a']
-     elif cxx.target.platform == 'mac':
-       cxx.defines += ['OSX', '_OSX', 'POSIX']
- 
-@@ -332,6 +338,19 @@ class MMSConfig(object):
+       cxx.linkflags += ['-static-libstdc++']
+@@ -333,6 +339,19 @@ class MMSConfig(object):
  
      SdkHelpers.configureCxx(context, binary, sdk)
  

@@ -1,9 +1,9 @@
 {
   "pin": "MM_112",
   "root": "metamod",
-  "commit": "1ef6f24512801c24998a8b2939428f8ce44ad341",
+  "commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
   "trees": {
     "hl2sdk-manifests": "bc86a1ae5762834d730c09f111eedd01197f6f7d",
-    "metamod": "b364f3673a7cab9bdc747916e2dee7f31b45eabb"
+    "metamod": "b1e50cb0f119b538020cfae169fc2fd72fcfe345"
   }
 }
