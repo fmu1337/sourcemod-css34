@@ -31,11 +31,15 @@ class LinesTest(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
 
+    def write_manifest(self, data):
+        (self.root / "builder/lines.json").write_text(
+            json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
     def edit_frozen(self, change):
         target = self.root / "builder/lines.json"
         data = json.loads(target.read_text())
         change(data["lines"]["sm11-oldstable"])
-        target.write_text(json.dumps(data))
+        self.write_manifest(data)
 
     def run_command(self, command, success=True):
         result = subprocess.run([sys.executable, str(self.root / "builder/lines.py"), command],
@@ -53,6 +57,14 @@ class LinesTest(unittest.TestCase):
         self.assertEqual(target.read_bytes(), original)
         self.run_command("check")
 
+    def test_check_rejects_noncanonical_lines_json(self):
+        target = self.root / "builder/lines.json"
+        data = json.loads(target.read_text())
+        compact = json.dumps(data) + "\n"
+        target.write_text(compact)
+        self.assertIn("canonical format", self.run_command("check", False).stderr)
+        self.assertEqual(target.read_text(), compact)
+
     def test_manual_edit_is_rejected_without_rewriting(self):
         target = self.root / "builder/versions.env"
         changed = target.read_text() + "\nSM_LATEST_REV=1\n"
@@ -64,7 +76,7 @@ class LinesTest(unittest.TestCase):
         target = self.root / "builder/lines.json"
         data = json.loads(target.read_text())
         data["pins"]["SM_LATEST"]["rev"] += 1
-        target.write_text(json.dumps(data))
+        self.write_manifest(data)
         self.assertIn("stale", self.run_command("check", False).stderr)
         self.run_command("gen")
         self.run_command("check")
@@ -139,7 +151,7 @@ class LinesTest(unittest.TestCase):
                 target = self.root / "builder/lines.json"
                 data = json.loads(target.read_text())
                 change(data)
-                target.write_text(json.dumps(data))
+                self.write_manifest(data)
                 self.assertIn(message, self.run_command("check", False).stderr)
 
     def frozen_rows(self):
@@ -187,7 +199,7 @@ class LinesTest(unittest.TestCase):
         target = self.root / "builder/lines.json"
         data = json.loads(target.read_text())
         change(data)
-        target.write_text(json.dumps(data))
+        self.write_manifest(data)
 
     def test_states_the_builder_cannot_build_are_refused(self):
         def frozen_mm(d):
@@ -263,7 +275,7 @@ class LinesTest(unittest.TestCase):
                 target = self.root / "builder/lines.json"
                 data = json.loads(target.read_text())
                 change(data)
-                target.write_text(json.dumps(data))
+                self.write_manifest(data)
                 self.assertIn(message, self.run_command("check", False).stderr)
 
     TEST_REF = "ghcr.io/fmu1337/css34-test@sha256:" + "ab" * 32
@@ -276,7 +288,7 @@ class LinesTest(unittest.TestCase):
         target = self.root / "builder/lines.json"
         data = json.loads(target.read_text())
         data["test_images"] = entries
-        target.write_text(json.dumps(data, indent=2) + "\n")
+        self.write_manifest(data)
         return data
 
     def image_entry(self, data, name, **override):
@@ -417,7 +429,7 @@ class LinesTest(unittest.TestCase):
         target = self.root / "builder/lines.json"
         data = json.loads(target.read_text())
         data["pins"]["SM_LATEST"]["rev"] = 7245
-        target.write_text(json.dumps(data))
+        self.write_manifest(data)
         original = (self.root / "builder/versions.env").read_bytes()
         self.assertIn("known-bad tag", self.run_command("check", False).stderr)
         self.assertEqual((self.root / "builder/versions.env").read_bytes(), original)
@@ -431,7 +443,7 @@ class LinesTest(unittest.TestCase):
         spec.loader.exec_module(mod)
         base = mod.line_parts(data, "sm13-latest")["tag"]
         data["known_bad"][base + "-r2"] = "test: broken rebuild"
-        target.write_text(json.dumps(data))
+        self.write_manifest(data)
         self.run_command("gen")
         self.run_command("check")
 
