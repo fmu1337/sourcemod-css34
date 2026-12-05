@@ -45,10 +45,10 @@
       "mode": "1.12"
     },
     "MM_112": {
-      "commit": "1ef6f24512801c24998a8b2939428f8ce44ad341",
+      "commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "branch": "1.12-dev",
       "dirname": "mmsource-1.12",
-      "rev": 1230,
+      "rev": 1231,
       "mode": "1.12"
     },
     "MM_20": {
