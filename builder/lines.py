@@ -765,6 +765,11 @@ def main():
             test_images_record(manifest_path, json.loads(Path(args.line).read_text(encoding="utf-8")))
             load_manifest(manifest_path)
             return 0
+        # apply() in upstream-bump.py refuses a non-canonical lines.json before it
+        # moves a pin. check has to refuse the same file, or CI stays green and the
+        # weekly bump dies on the indent.
+        if args.command == "check":
+            raw_manifest(manifest_path)
         data = load_manifest(manifest_path)
         if args.command == "test-images-plan":
             print(json.dumps(test_images_plan(data, args.rebuild_all), indent=2))
