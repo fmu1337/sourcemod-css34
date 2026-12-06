@@ -41,7 +41,7 @@ with reproduction steps are at
 
 | Patch | Upstream problem | Our change | Upstream report? |
 |-------|------------------|------------|------------------|
-| `0001-build-episode1-toolchain` | as SourceMod `0001`. Static libstdc++ symbols are hidden by upstream `--exclude-libs,ALL` since a78d029 | episode1 link order, explicit `NEEDED`, C++ link driver, GCC 10 flags | yes (link order) |
+| `0001-build-episode1-toolchain` | as SourceMod `0001`. Upstream `--exclude-libs,ALL` (a78d029) also hides episode1 `tier1`, so `ConVar` leaves the dynamic symbol table and srcds binds vstdlib | episode1 link order, explicit `NEEDED`, C++ link driver, GCC 10 flags, narrow `--exclude-libs=libstdc++.a:libsupc++.a` in place of `ALL` | yes (link order) |
 | `0002-episode1-mem-h` | `MemAllocScratch` undeclared on episode1 | include `tier0/mem.h` | yes |
 | `0003-css34-versioning` | shallow clone gives a wrong build number | build number from `lines.json`, `CSS34 pack:` in `meta version` | — |
 | `hl2sdk-manifests/0001`, `0002` | as in SourceMod | as in SourceMod | — |
