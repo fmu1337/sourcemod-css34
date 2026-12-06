@@ -18,7 +18,7 @@ https://github.com/fmu1337/sourcemod-css34/releases/download/line-<line>/sourcem
 <!-- lines-install:begin -->
 | `<line>` | SourceMod | Metamod | Role |
 |----------|-----------|---------|------|
-| `sm13-latest` | 1.13.0.7496 (`a830fd1d…`) | 1.12.0 git1231 (`a78d0292…`) | **Default** |
+| `sm13-latest` | 1.13.0.7499 (`29bf9fcb…`) | 1.12.0 git1231 (`a78d0292…`) | **Default** |
 | `sm12-latest` | 1.12.0.7264 (`f1a653c8…`) | 1.12.0 git1231 (`a78d0292…`) | Latest 1.12 |
 | `sm11-oldstable` | 1.11.0.6970 (`f53cb134…`) | 1.12.0 git1227 (`75dd7b26…`) | Frozen, dual-core |
 <!-- lines-install:end -->
