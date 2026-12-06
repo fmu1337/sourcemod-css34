@@ -1,9 +1,9 @@
 {
   "line": "sm12-latest",
-  "commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+  "commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
   "trees": {
     "hl2sdk-manifests": "faa0989e4e2db01454a4226b33d47a3672a947f3",
-    "sourcemod": "76c5ea16b568f23fe9e462d3d45f55fdd93fc2d2",
+    "sourcemod": "ffc79074222d687d1eada673be2e6562086143bb",
     "sourcepawn": "6a62937000456471f69c0ce4c3f408b29cb8ee9f"
   }
 }

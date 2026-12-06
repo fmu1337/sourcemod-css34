@@ -2,9 +2,9 @@
   "build": [
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231
     },
@@ -20,9 +20,9 @@
   "debian": [
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -52,9 +52,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -84,9 +84,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -118,7 +118,7 @@
   "botplay": [
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
       "mm_rev": 1231,
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
@@ -150,9 +150,9 @@
   "weekly": [
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -182,9 +182,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -214,9 +214,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -246,9 +246,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -278,9 +278,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -310,9 +310,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -342,9 +342,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -374,9 +374,9 @@
     },
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
-      "sm_commit": "b84d922dccee2d9ad095893b8770014b1ed58cf6",
+      "sm_commit": "f1a653c8551bf9d25c604024959cae2bcc05658a",
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
       "mm_rev": 1231,
       "mm_package": "mmsource-1.12.0-git1231-css34-linux.tar.gz",
@@ -408,7 +408,7 @@
   "weekly_botplay": [
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0",
       "mm_rev": 1231,
       "mm_commit": "a78d0292e9682f2821ae6fea95760f83260f0e9b",
@@ -440,7 +440,7 @@
   "windows": [
     {
       "line": "sm12-latest",
-      "sm_expect": "1.12.0.7263",
+      "sm_expect": "1.12.0.7264",
       "mm_expect": "1.12.0-dev+1231",
       "wine_image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
       "mm_rev": 1231,
