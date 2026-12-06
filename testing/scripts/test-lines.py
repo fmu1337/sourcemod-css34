@@ -213,7 +213,9 @@ class LinesTest(unittest.TestCase):
             d["lines"]["sm14-latest"] = dict(d["lines"]["sm13-latest"], role="New")
 
         def duplicate_tag(d):
-            d["lines"]["sm12-latest"]["extra_tags"] = ["1.13.0.7496-mm1.12.0"]
+            sm = d["pins"][d["lines"]["sm13-latest"]["sourcemod"]]
+            tag = "1.{}.0.{}-mm1.12.0".format(sm["major"], sm["rev"])
+            d["lines"]["sm12-latest"]["extra_tags"] = [tag]
 
         def string_tags(d):
             d["lines"]["sm12-latest"]["extra_tags"] = "1.12.0.1-mm1.12.0"

@@ -150,8 +150,10 @@ class UpstreamBumpTest(unittest.TestCase):
         mm["pins"]["MM_112"].update(commit="f" * 40, rev=1300)
         sm12_tag = "1.12.0.{}-mm1.12.0".format(data["pins"]["SM_LATEST"]["rev"])
         sm13_tag = "1.13.0.{}-mm1.12.0".format(data["pins"]["SM_LATEST_13"]["rev"])
+        # A known-bad rebuild of the current base counts as taken. Older pins'
+        # known_bad rows must not leak into this tag.
+        mm["known_bad"][sm12_tag + "-r3"] = "broken rebuild"
         tags = self.release_tags(data, mm, [sm12_tag, sm13_tag, sm13_tag + "-r2", sm13_tag + "-r10"])
-        # known_bad 1.12.0.7263-mm1.12.0-r3 counts as taken, so the next sm12 rebuild is -r4.
         self.assertEqual(sorted(tags), sorted([sm12_tag + "-r4", sm13_tag + "-r11"]))
         # Frozen and archived lines never get a tag, whatever moved.
         khook = json.loads(json.dumps(data))
@@ -170,7 +172,8 @@ class UpstreamBumpTest(unittest.TestCase):
     def test_next_tag_of_a_releasable_line(self):
         data = json.loads((ROOT / "builder/lines.json").read_text())
         sm13_tag = "1.13.0.{}-mm1.12.0".format(data["pins"]["SM_LATEST_13"]["rev"])
-        # known_bad 1.13.0.7496-mm1.12.0-r4 counts as taken even with no tags on disk.
+        # A known-bad -r4 of the current base counts as taken even with no tags on disk.
+        data["known_bad"][sm13_tag + "-r4"] = data["known_bad"].get(sm13_tag + "-r4", "broken rebuild")
         self.assertEqual(self.next_tag(data, "sm13-latest", []).stdout.split(), [sm13_tag + "-r5"])
         self.assertEqual(self.next_tag(data, "sm13-latest", [sm13_tag]).stdout.split(), [sm13_tag + "-r5"])
         taken = [sm13_tag, sm13_tag + "-r4", sm13_tag + "-r10", sm13_tag + "-rc1", "x" + sm13_tag + "-r99"]
@@ -188,7 +191,8 @@ class UpstreamBumpTest(unittest.TestCase):
         sm13_tag = "1.13.0.{}-mm1.12.0".format(data["pins"]["SM_LATEST_13"]["rev"])
         # A known-bad -rN is skipped (#196); a known-bad base blocks the pins.
         bad["known_bad"][sm13_tag + "-r3"] = "test"
-        # r3 from this test, r4 already known_bad in lines.json: both are skipped.
+        bad["known_bad"][sm13_tag + "-r4"] = bad["known_bad"].get(sm13_tag + "-r4", "test")
+        # r3 and r4 are both skipped, including a known-bad row this test just added.
         self.assertEqual(self.next_tag(bad, "sm13-latest", [sm13_tag, sm13_tag + "-r2"]).stdout.split(),
                          [sm13_tag + "-r5"])
         bad["known_bad"][sm13_tag] = "test"
