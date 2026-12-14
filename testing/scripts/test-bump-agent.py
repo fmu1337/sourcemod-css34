@@ -156,6 +156,7 @@ class WorkflowTest(unittest.TestCase):
         steps = self.text.split("\n      - name: ")
         with_key = [s.split("\n", 1)[0] for s in steps if "secrets.GEMINI_API_KEY }}" in s]
         self.assertEqual(with_key, ["Gemini", "Gemini"])
+        self.assertEqual(self.text.count("GEMINI_CLI_TRUST_WORKSPACE: 'true'"), 2)
 
     def test_the_smoke_run_skips_the_bump_and_has_no_token(self):
         smoke = self.text.split("\n  gemini-smoke:\n", 1)[1].split("\n  weekly-ci:\n", 1)[0]
