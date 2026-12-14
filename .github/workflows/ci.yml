@@ -12,15 +12,14 @@ permissions:
 # that must pass.
 #   pr     (PRs, master pushes, dispatch suite=pr): smoke on centos:7 /
 #          ubuntu:24.04 / debian:13, botplay on debian:11, native Windows smoke
-#   weekly (Monday schedule, dispatch suite=weekly): smoke on the old OS images,
+#   weekly (dispatch suite=weekly; upstream-bump.yml dispatches it every Monday,
+#          because GitHub never fired a cron here): smoke on the old OS images,
 #          botplay on centos:7, native Windows smoke and the Wine smoke
 on:
   push:
     branches:
       - master
   pull_request:
-  schedule:
-    - cron: '17 6 * * 1'
   workflow_dispatch:
     inputs:
       suite:
@@ -36,7 +35,7 @@ on:
         required: false
         default: ""
 
-# Per event: the weekly schedule and dispatches no longer queue behind master
+# Per event: the weekly dispatches no longer queue behind master
 # pushes, where a newer pending run cancelled them (#199).
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
