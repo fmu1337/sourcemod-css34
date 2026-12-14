@@ -83,6 +83,27 @@ jobs:
               print("::notice::{target}: {old_rev} -> {new_rev} ({new_commit})".format(**p))
           PY
 
+  weekly-ci:
+    # GitHub never fired ci.yml's own Monday cron (missing on 2026-12-07 and
+    # 2026-12-14), while this workflow's schedule does arrive, if hours late.
+    # So the weekly CI suite is started from here; ci.yml has no cron of its
+    # own. A dispatch made with GITHUB_TOKEN does start a run.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch CI suite=weekly on master
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api -X POST "repos/${REPO}/actions/workflows/ci.yml/dispatches" \
+            -f ref=master -f 'inputs[suite]=weekly'
+          echo "::notice::dispatched CI suite=weekly on master"
+
   bump:
     needs: plan
     if: needs.plan.outputs.targets != '[]'

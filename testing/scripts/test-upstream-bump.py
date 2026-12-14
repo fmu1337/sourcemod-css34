@@ -247,6 +247,15 @@ class WorkflowTest(unittest.TestCase):
         self.assertNotIn("secrets.GITHUB_TOKEN", self.text)
         self.assertIn("x-access-token:${TOKEN}", release)
 
+    def test_dispatches_weekly_ci(self):
+        job = self.text.split("\n  weekly-ci:\n", 1)[1].split("\n  bump:\n", 1)[0]
+        self.assertIn("if: github.event_name == 'schedule'", job)
+        self.assertIn("actions: write", job)
+        self.assertIn("actions/workflows/ci.yml/dispatches", job)
+        self.assertIn("inputs[suite]=weekly", job)
+        ci = (WORKFLOW.parent / "ci.yml").read_text()
+        self.assertNotIn("cron:", ci)
+
     def test_no_duplicates(self):
         self.assertIn("already at ${NEW} on top of master; nothing to do", self.text)
         self.assertIn('gh pr list --head "$BRANCH" --state open', self.text)

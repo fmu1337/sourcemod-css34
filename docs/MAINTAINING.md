@@ -102,7 +102,8 @@ gets no upstream commits.
 - `ci.yml` (PRs, master, weekly): Linux builds in manylinux2014 with static ABI / glibc / import checks,
   Windows builds on `windows-2022` with native smoke, smoke on `centos:7`, `ubuntu:24.04`, `debian:13`
   for every active line, one botplay per line, host tests. Weekly suite: old OS images, botplay on
-  `centos:7`, Wine smoke. Doc-only PRs skip build and server jobs; the `gate` job is the required check.
+  `centos:7`, Wine smoke; `upstream-bump.yml` dispatches it every Monday (GitHub never fired a cron in
+  `ci.yml`). Doc-only PRs skip build and server jobs; the `gate` job is the required check.
 - `release.yml`, `release-tag.yml`, `upstream-bump.yml`: above. `frozen-verify.yml`, `freeze-inputs.yml`:
   the frozen line. `test-images.yml`: prebuilt smoke images (`ghcr.io/fmu1337/css34-test`).
 - Packages move between jobs through the Actions cache; failure logs are kept 7 days.
