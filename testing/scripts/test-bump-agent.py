@@ -150,11 +150,20 @@ class WorkflowTest(unittest.TestCase):
         self.assertFalse((ROOT / "builder/scripts/jules.py").exists())
 
     def test_gemini_runs_only_in_the_agent_job_pinned_by_sha(self):
-        self.assertEqual(len(GEMINI_ACTION.findall(self.text)), 1)
+        self.assertEqual(len(GEMINI_ACTION.findall(self.text)), 2)
         self.assertRegex(self.step(self.agent, "Gemini\n"), GEMINI_ACTION)
+        self.assertEqual(len(set(GEMINI_ACTION.findall(self.text))), 1, "agent and smoke use one pin")
         steps = self.text.split("\n      - name: ")
         with_key = [s.split("\n", 1)[0] for s in steps if "secrets.GEMINI_API_KEY }}" in s]
-        self.assertEqual(with_key, ["Gemini"])
+        self.assertEqual(with_key, ["Gemini", "Gemini"])
+
+    def test_the_smoke_run_skips_the_bump_and_has_no_token(self):
+        smoke = self.text.split("\n  gemini-smoke:\n", 1)[1].split("\n  weekly-ci:\n", 1)[0]
+        self.assertIn("inputs.gemini_smoke", smoke)
+        self.assertNotIn("BUMP_APP", smoke)
+        self.assertIn("persist-credentials: false", smoke)
+        plan = self.text.split("\n  plan:\n", 1)[1].split("\n    steps:", 1)[0]
+        self.assertIn("!inputs.gemini_smoke", plan)
 
     def test_the_agent_job_has_no_github_write_token(self):
         self.assertNotIn("BUMP_APP_KEY", self.agent)

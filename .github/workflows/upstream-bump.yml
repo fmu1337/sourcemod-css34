@@ -38,6 +38,11 @@ on:
         description: "Only this target (sm12-latest, sm13-latest, MM_112); empty = all"
         required: false
         default: ""
+      gemini_smoke:
+        description: "Only check the Gemini key: a tiny read-only Gemini run, no bump"
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [master]
     paths:
@@ -55,7 +60,7 @@ concurrency:
 
 jobs:
   plan:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && !inputs.gemini_smoke
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     outputs:
@@ -86,6 +91,46 @@ jobs:
           for p in plan:
               print("::notice::{target}: {old_rev} -> {new_rev} ({new_commit})".format(**p))
           PY
+
+  # Dispatch with gemini_smoke=true after adding or rotating secrets.GEMINI_API_KEY:
+  # one short read-only Gemini answer, same action and model, no token, no bump.
+  gemini-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.gemini_smoke
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (no credentials)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Require the key
+        env:
+          HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if [[ "$HAS_KEY" != true ]]; then
+            echo "::error::secrets.GEMINI_API_KEY is not set"
+            exit 1
+          fi
+
+      - name: Gemini
+        id: gemini
+        uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: ${{ vars.GEMINI_MODEL || 'flash' }}
+          prompt: >-
+            Read-only check, change no file. Read builder/lines.json and answer in at most
+            five lines: which pins it holds (name, upstream commit, rev).
+
+      - name: Answer
+        env:
+          SUMMARY: ${{ steps.gemini.outputs.summary }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$SUMMARY"
+          [[ -n "${SUMMARY//[[:space:]]/}" ]] || { echo "::error::Gemini gave no answer"; exit 1; }
+          { echo "### Gemini smoke"; echo; printf '%s\n' "$SUMMARY"; } >> "$GITHUB_STEP_SUMMARY"
 
   weekly-ci:
     # GitHub never fired ci.yml's own Monday cron (missing on 2026-12-07 and

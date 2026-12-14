@@ -40,7 +40,8 @@ its own PR from `gemini-fix/<target>`. Gemini runs in a job without any GitHub w
 job accepts only its answer and diff, and only if the diff stays inside `lines.json`, the patch series,
 gamedata, `docs/CHANGES.md` and the files `lines.py gen` writes, and `lines.py check` passes. Nothing merges
 automatically. The free API tier is Flash-only (about 250 requests a day, current limits in AI Studio),
-which a few bumps a week fit easily; `vars.GEMINI_MODEL` overrides the default `flash`. On the free tier
+which a few bumps a week fit easily; `vars.GEMINI_MODEL` overrides the default `flash`. After adding or
+rotating the key, dispatch Upstream bump with `gemini_smoke` on: one short read-only answer, no bump. On the free tier
 Google may use prompts and answers to improve its products: they hold only this public repository's code.
 (This replaced Jules, whose API Google shut down at the end of 2026.)
 
