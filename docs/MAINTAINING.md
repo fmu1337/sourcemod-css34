@@ -33,8 +33,16 @@ series, runs `gen` / `check` and the gamedata check, lists upstream commits and 
 smokes and botplays the PR. The owner merges; the workflow then pushes the line's next tag. It needs
 the owner's GitHub App (`vars.BUMP_APP_ID`, `secrets.BUMP_APP_KEY`).
 
-With `secrets.JULES_API_KEY`, Jules reviews a bump PR read-only (once per target commit) and, when a
-bump does not apply, opens its own minimal-fix PR. Nothing Jules produces merges automatically.
+With `secrets.GEMINI_API_KEY` (a free key from [Google AI Studio](https://aistudio.google.com/apikey)),
+Gemini CLI (`google-github-actions/run-gemini-cli`) reviews a bump PR read-only (once per target commit,
+posted as a PR comment) and, when a bump does not apply, proposes a minimal fix that the workflow opens as
+its own PR from `gemini-fix/<target>`. Gemini runs in a job without any GitHub write token; the publishing
+job accepts only its answer and diff, and only if the diff stays inside `lines.json`, the patch series,
+gamedata, `docs/CHANGES.md` and the files `lines.py gen` writes, and `lines.py check` passes. Nothing merges
+automatically. The free API tier is Flash-only (about 250 requests a day, current limits in AI Studio),
+which a few bumps a week fit easily; `vars.GEMINI_MODEL` overrides the default `flash`. On the free tier
+Google may use prompts and answers to improve its products: they hold only this public repository's code.
+(This replaced Jules, whose API Google shut down at the end of 2026.)
 
 ## Releases
 

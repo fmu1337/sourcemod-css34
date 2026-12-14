@@ -12,3 +12,6 @@
 /mmsource-*.tar.gz
 __pycache__/
 *.pyc
+/.gemini/
+/.gemini-work/
+/gemini-artifacts/
