@@ -1,0 +1,70 @@
+name: Bump refresh
+
+# #199 item 9. Bump PRs for different lines all rewrite the generated pin copies
+# (README.md, builder/generated/tag-map.sh, ...), which list every line, so once one
+# bump merges the others conflict on adjacent lines. After a master push that touches
+# the pins or those copies, builder/scripts/bump-refresh.py merges master into every
+# open PR from bump/*:
+#   - conflict only in generated files the branch changed only by regenerating them:
+#     takes master's copy, runs lines.py gen, checks, pushes the merge commit;
+#   - clean merge: pushes only if lines.py gen changed a generated file;
+#   - any other conflict: pushes nothing, comments on the PR once per master commit.
+# The push uses the bump GitHub App token (vars.BUMP_APP_ID, secrets.BUMP_APP_KEY, as in
+# upstream-bump.yml), so CI runs on the refreshed PR; a GITHUB_TOKEN push would not
+# trigger it. Dispatch to re-run by hand.
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'builder/lines.json'
+      - 'builder/versions.env'
+      - 'builder/generated/**'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer master push supersedes a queued refresh.
+concurrency:
+  group: bump-refresh
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Require the bump GitHub App
+        env:
+          APP_ID: ${{ vars.BUMP_APP_ID }}
+          HAS_KEY: ${{ secrets.BUMP_APP_KEY != '' }}
+        run: |
+          if [[ -z "$APP_ID" || "$HAS_KEY" != true ]]; then
+            echo "::error::set vars.BUMP_APP_ID and secrets.BUMP_APP_KEY (a GitHub App with contents + pull-requests: write); a GITHUB_TOKEN push would get no CI"
+            exit 1
+          fi
+
+      - name: App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.BUMP_APP_ID }}
+          private-key: ${{ secrets.BUMP_APP_KEY }}
+
+      # This (master's) copy of bump-refresh.py drives the run; the branch's lines.py
+      # runs without the token, which is only in the push URL and the gh calls.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge master into open bump/* PRs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          git config --global user.name "css34-bump[bot]"
+          git config --global user.email "css34-bump[bot]@users.noreply.github.com"
+          python3 -I builder/scripts/bump-refresh.py

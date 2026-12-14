@@ -33,6 +33,15 @@ series, runs `gen` / `check` and the gamedata check, lists upstream commits and 
 smokes and botplays the PR. The owner merges; the workflow then pushes the line's next tag. It needs
 the owner's GitHub App (`vars.BUMP_APP_ID`, `secrets.BUMP_APP_KEY`).
 
+Bumps of two lines in one week conflict once the first merges: both rewrite the generated pin copies
+(`README.md`, `tag-map.sh`, ...), which list every line. `bump-refresh.yml` runs on each master push that
+touches the pins or those copies and merges master into every open `bump/*` PR
+(`builder/scripts/bump-refresh.py`). If only generated files conflict and the branch changed them only by
+regenerating, it takes master's copy, runs `lines.py gen` and `check` and pushes the merge with the same App
+token (so CI runs again); a clean merge is pushed only when `gen` changes something. Any other conflict
+gets a PR comment and no push. By hand: merge master, `git checkout --theirs` the generated files,
+`python3 builder/lines.py gen`.
+
 With `secrets.GEMINI_API_KEY` (a free key from [Google AI Studio](https://aistudio.google.com/apikey)),
 Gemini CLI (`google-github-actions/run-gemini-cli`) reviews a bump PR read-only (once per target commit,
 posted as a PR comment) and, when a bump does not apply, proposes a minimal fix that the workflow opens as
@@ -113,7 +122,7 @@ gets no upstream commits.
   for every active line, one botplay per line, host tests. Weekly suite: old OS images, botplay on
   `centos:7`, Wine smoke; `upstream-bump.yml` dispatches it every Monday (GitHub never fired a cron in
   `ci.yml`). Doc-only PRs skip build and server jobs; the `gate` job is the required check.
-- `release.yml`, `release-tag.yml`, `upstream-bump.yml`: above. `frozen-verify.yml`, `freeze-inputs.yml`:
+- `release.yml`, `release-tag.yml`, `upstream-bump.yml`, `bump-refresh.yml`: above. `frozen-verify.yml`, `freeze-inputs.yml`:
   the frozen line. `test-images.yml`: prebuilt smoke images (`ghcr.io/fmu1337/css34-test`).
 - Packages move between jobs through the Actions cache; failure logs are kept 7 days.
 - After workflow edits run `actionlint` (`testing/scripts/install-actionlint.sh`) and
