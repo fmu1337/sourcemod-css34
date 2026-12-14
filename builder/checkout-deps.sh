@@ -14,6 +14,20 @@ mkdir -p "$DEPS"
 source "$BUILDER_DIR/fetch-pinned.sh"
 fetch_verified() { fetch_pinned "$@"; }
 
+# Windows runner images no longer ship unzip in Git Bash; Python's zipfile
+# needs nothing extra (python3 may be a Store stub there, so try python too).
+extract_zip() { # ZIP DESTDIR
+  local py
+  for py in python3 python; do
+    if "$py" -c 'import zipfile' >/dev/null 2>&1; then
+      "$py" -m zipfile -e "$1" "$2"
+      return
+    fi
+  done
+  echo "ERROR: no Python to extract $1" >&2
+  return 1
+}
+
 # Built prefixes (zlib, OpenSSL, MariaDB Connector/C, MySQL SDK) carry a stamp
 # with the digest of every input that decides them (builder/deps_cache.py: build
 # image, deps path, these scripts with their version and sha256 pins). A prefix
@@ -279,7 +293,7 @@ if [ "$BUILD_PLATFORM" = "windows" ]; then
       "$DEPS/mysql.zip" \
       "385e6e14bc5a0a2af423228ab3f248035b17ff569e8ca2599be4ba7fff67c750"
     rm -rf "$DEPS/mysql-5.5"
-    unzip -q -o "$DEPS/mysql.zip" -d "$DEPS"
+    extract_zip "$DEPS/mysql.zip" "$DEPS"
     mv "$DEPS/mysql-5.5.54-win32" "$DEPS/mysql-5.5"
     rm -f "$DEPS/mysql.zip"
   fi
@@ -305,7 +319,7 @@ if [ "$need_mariadb" = 1 ] && [ "$BUILD_PLATFORM" = "windows" ]; then
       "$DEPS/mariadb-connector.zip" \
       "f8bd30653418db166a09f800c685f9cef7c133e2d0aa6a41c14beb6e41e43a23"
     rm -rf "$MARIADB_DIR"
-    unzip -q -o "$DEPS/mariadb-connector.zip" -d "$DEPS"
+    extract_zip "$DEPS/mariadb-connector.zip" "$DEPS"
     rm -f "$DEPS/mariadb-connector.zip"
   fi
 fi
