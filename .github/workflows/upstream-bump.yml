@@ -469,7 +469,7 @@ jobs:
           task="$RUNNER_TEMP/gemini-task/task.json"
           echo "kind=$(jq -r .kind "$task")" >> "$GITHUB_OUTPUT"
           echo "ref=$(jq -r .ref "$task")" >> "$GITHUB_OUTPUT"
-          outcome="$(head -c 20 "$RUNNER_TEMP/gemini-result/outcome" | tr -cd 'a-z')"
+          outcome="$(head -c 20 "$RUNNER_TEMP/gemini-result/outcome" | tr -cd '[:lower:]')"
           echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
           if [[ "$outcome" != success ]]; then
             echo "::warning::Gemini did not finish for ${{ matrix.target }} (${outcome:-unknown}); nothing to publish"
