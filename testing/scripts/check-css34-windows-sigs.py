@@ -21,6 +21,7 @@ import sys
 
 FILES = [
     'sm-cstrike.games/game.cstrike.txt',
+    'sdktools.games/game.cstrike.txt',
     'sdktools.games/engine.ep1.txt',
     'core.games/engine.ep1.txt',
 ]
