@@ -59,6 +59,8 @@ SMAC ([smac_v34](https://github.com/fmu1337/smac_v34)) + 8 bots, map rotation `d
 
 - `css34_botplay_stress`: `SDKHook_OnTakeDamage` hits, SDKHooks / SDKTools ABI probe each round;
 - `css34_cstrike_forward_probe`: TerminateRound / buy / price detours fire, `CS_DropWeapon` round;
+- `css34_cstrike_values_probe` (also in the Windows smoke): `CS_GetTeamScore` = `GetTeamScore`, `LookupEntityAttachment`
+  finds a player attachment, `CS_GetWeaponPrice` returns v34 default prices;
 - `css34_dhooks_probe` (where DHooks ships): virtual hooks, detours, `Vector` / `float` returns, recall;
 - `css34_gamedata_probe`: `"library" "engine"` / `"server"` signatures resolve;
 - `css34_sm_api_probe`: a broad SourceMod API pass (sdktools, sdkhooks, cstrike, menus, dbi, …);

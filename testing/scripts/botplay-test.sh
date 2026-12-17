@@ -396,6 +396,27 @@ require_min "cstrike HandleCommand_Buy detour hits" "$(cs_probe_field buy)" "${M
 require_min "cstrike GetWeaponPrice detour hits" "$(cs_probe_field price)" "${MIN_CS_PRICE}"
 require_min "cstrike/sdktools weapon native rounds" "$(cs_probe_field natives)" "${MIN_CS_NATIVES}"
 
+# css34_cstrike_values_probe: offset-based cstrike/sdktools values must match
+# their independent sources (team score, attachment index, default prices).
+values_probe_check() {
+  local check="$1" field="$2" label="$3" line v
+  line=""
+  if [[ ${#sm_probe_sources[@]} -gt 0 ]]; then
+    line="$(grep -h "\[css34_values_probe\] check=${check} " "${sm_probe_sources[@]}" 2>/dev/null | tail -n1 || true)"
+  fi
+  echo "DEBUG: ${line:-no [css34_values_probe] check=${check} line}"
+  v="$(printf '%s\n' "${line}" | grep -Eo " ${field}=[0-9]+" | grep -Eo '[0-9]+' | tail -n1 || true)"
+  if [[ "${v}" == "1" ]]; then
+    echo "OK: ${label}"
+  else
+    echo "FAIL: ${label} (${check} ${field}=${v:-missing})" >&2
+    record_failed=1
+  fi
+}
+values_probe_check teamscore match "CS_GetTeamScore matches GetTeamScore"
+values_probe_check attachment found "LookupEntityAttachment finds a player model attachment"
+values_probe_check price match "CS_GetWeaponPrice returns v34 default prices"
+
 # css34_dhooks_probe: when dhooks.ext is present, its virtual hook and dynamic
 # detour must install and fire. Lines without DHooks log available=0.
 dh_probe_line=""
