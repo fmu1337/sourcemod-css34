@@ -109,6 +109,9 @@ for z in "${MM_WIN_PACKAGE:?}" "${SM_WIN_PACKAGE:?}"; do
 done
 [[ -f "${SERVER_DIR}/cstrike/addons/metamod.vdf" ]] || fail "metamod.vdf missing after install"
 
+# TEMP diagnostics: locate GetWeaponInfo / LookupAttachment in server.dll
+"${PY}" "${ROOT}/testing/scripts/find-css34-windows-funcs.py" "${SERVER_DIR}/cstrike/bin/server.dll" || true
+
 # The installed Windows gamedata against this server.dll / engine.dll (#201).
 "${PY}" "${ROOT}/testing/scripts/check-css34-windows-sigs.py" "${SERVER_DIR}" \
   "${SERVER_DIR}/cstrike/addons/sourcemod/gamedata" || fail "css34 Windows signatures do not match server.dll / engine.dll"
