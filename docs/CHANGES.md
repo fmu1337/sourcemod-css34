@@ -54,7 +54,10 @@ with reproduction steps are at
   `DispatchKeyValue` in the core gamedata (`SetEntPropString` on `string_t` fields such as `m_iName`),
   `GetTranslatedWeaponAlias` Windows signature with the alias-table address wildcarded (the old one
   spelled it out and would break if `server.dll` were relocated; every Windows signature is checked against
-  the v34 binaries by `check-css34-windows-sigs.py`).
+  the v34 binaries by `check-css34-windows-sigs.py`), cstrike `WeaponPrice` 2060 and Windows
+  `CTTeamScoreOffset` 18 (checked against the v34 code), v34 Windows signatures for `GetWeaponInfo`,
+  `GetWeaponPrice` and `LookupAttachment` (`CS_GetWeaponPrice` read garbage on Linux and crashed
+  `srcds.exe`; `LookupEntityAttachment` was unsupported on Windows).
 - **Legacy-plugin bridge** (`builder/patches/mm-oldbridge/`): every MM 1.12 package also ships the
   MM 1.10.7 core `metamod.1.ep1`, and MM 1.12 hands PLAPI 7–11 plugins from `metaplugins.ini` to it.
   `meta list` / `unload` / `force_unload` / `pause` work on them, `EnableVSPListener()` gets MM 1.12's VSP
