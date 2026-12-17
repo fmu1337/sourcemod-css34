@@ -40,14 +40,22 @@ def callers(img, va):
     return n
 
 
+def call_sites(img, va):
+    target = va - img.base
+    out = []
+    for i in range(len(img.image) - 5):
+        if img.image[i] == 0xE8 and i + 5 + struct.unpack_from('<i', img.image, i + 1)[0] == target:
+            out.append(img.base + i)
+    return out
+
+
 def main():
     img = sigs.Image(sys.argv[1])
-    for label, va in (('cand', 0x222FB1A0), ('old', 0x220DCED0), ('cand2', 0x223379A0)):
-        dump(img, va, 192, label)
-        print('  callers: {0}'.format(callers(img, va)))
-        for at, t in calls(img, va, 120)[:6]:
-            print('  call at 0x{0:08X} -> 0x{1:08X} (callers {2})'.format(at, t, callers(img, t)))
-            dump(img, t, 64, 'callee')
+    for label, va in (('WeaponIDToAlias', 0x22307200), ('LookupWeaponInfoSlot', 0x222B5E30),
+                      ('GetTranslatedWeaponAlias', 0x22307110)):
+        for site in call_sites(img, va):
+            print('SITE {0} called at 0x{1:08X}'.format(label, site))
+            dump(img, site - 64, 160, 'around')
 
 
 if __name__ == '__main__':
