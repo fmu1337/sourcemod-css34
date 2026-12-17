@@ -36,9 +36,11 @@ def pe(text):
     return bytes(header) + text
 
 
-def gamedata(entries):
+def gamedata(entries, offsets=()):
     body = ''.join('"{0}" {{ "library" "{1}" "windows" "{2}" "linux" "@sym" }}\n'.format(*e) for e in entries)
-    return '/* comment */\n"Games" { "#default" { "Signatures" {\n' + body + '} } }\n'
+    offs = ''.join('"{0}" {{ "windows" "{1}" "linux" "1" }}\n'.format(*o) for o in offsets)
+    return ('/* comment */\n"Games" { "#default" { "Offsets" {\n' + offs + '} "Signatures" {\n'
+            + body + '} } }\n')
 
 
 def esc(data):
@@ -46,7 +48,7 @@ def esc(data):
 
 
 class WindowsSigs(unittest.TestCase):
-    def run_check(self, text, entries, multi=None):
+    def run_check(self, text, entries, multi=None, offsets=()):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'cstrike/bin').mkdir(parents=True)
@@ -56,7 +58,7 @@ class WindowsSigs(unittest.TestCase):
             gd = root / 'gamedata'
             for rel in sigs.FILES:
                 (gd / rel).parent.mkdir(parents=True, exist_ok=True)
-                (gd / rel).write_text(gamedata(entries if rel == sigs.FILES[0] else []))
+                (gd / rel).write_text(gamedata(entries, offsets) if rel == sigs.FILES[0] else gamedata([]))
             env = dict(os.environ)
             return subprocess.run([sys.executable, str(SCRIPT), str(root), str(gd)],
                                   capture_output=True, text=True, env=env)
@@ -90,6 +92,22 @@ class WindowsSigs(unittest.TestCase):
         r = self.run_check(b'\xCC' * 32, [])
         self.assertEqual(r.returncode, 1)
         self.assertIn('no Windows signatures found', r.stdout)
+
+    # CheckWinLimit-like head: mov eax,[abs]; ...; movsx ecx, word [esi+0x260]
+    WIN = b'\xA1\x10\x20\x00\x00\x56\x8B\xF1\x0F\xBF\x8E\x60\x02\x00\x00\x0F\xBF\x86\x62\x02\x00\x00'
+
+    def test_team_score_offset_on_movsx_operand_passes(self):
+        r = self.run_check(self.WIN + b'\xCC' * 16, [('CheckWinLimit', 'server', esc(self.WIN[:8]))],
+                           offsets=[('CTTeamScoreOffset', 11), ('TTeamScoreOffset', 18)])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('CTTeamScoreOffset=11: CheckWinLimit+11 is the disp32 of 0F BF (field 0x260)', r.stdout)
+        self.assertIn('TTeamScoreOffset=18', r.stdout)
+
+    def test_team_score_offset_off_the_operand_fails(self):
+        r = self.run_check(self.WIN + b'\xCC' * 16, [('CheckWinLimit', 'server', esc(self.WIN[:8]))],
+                           offsets=[('CTTeamScoreOffset', 12)])
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('FAIL: sm-cstrike.games/game.cstrike.txt CTTeamScoreOffset=12', r.stdout)
 
     def test_parser_skips_comments_and_symbols(self):
         tree = sigs.parse_kv('// x\n"Games" { /* "a" { */ "Signatures" { "F" { "windows" "@F" } '

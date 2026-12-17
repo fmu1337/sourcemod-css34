@@ -10,7 +10,11 @@ sdktools.games/game.cstrike.txt, sdkhooks.games/game.cstrike.txt and
 core.games/engine.ep1.txt (DispatchKeyValue) whose
 method is virtual on v34. Offsets for methods that are not virtual on v34
 (e.g. GetMaxHealth) are reported as failures because SM would hook or call an
-unrelated slot. --skip FILE leaves out one gamedata file (relative to the
+unrelated slot. sm-cstrike.games/game.cstrike.txt offsets that cstrike.ext reads
+next to code are checked against the code: TTeamScoreOffset/CTTeamScoreOffset
+must land on the disp32 of a "movsx r32, word [reg + disp32]" in
+CCSGameRules::CheckWinLimit, and WeaponPrice must be the field that
+CCSWeaponInfo::GetWeaponPrice returns. --skip FILE leaves out one gamedata file (relative to the
 gamedata dir) for a frozen package built before that file had css34 offsets.
 Pure python3 stdlib (no pyelftools) so it runs on CI hosts.
 """
@@ -166,6 +170,64 @@ def load_vtables(path, wanted):
     return out
 
 
+CSTRIKE = 'sm-cstrike.games/game.cstrike.txt'
+# gamedata offset -> (function symbol, kind)
+CODE_CHECKS = {
+    'CTTeamScoreOffset': ('_ZN12CCSGameRules13CheckWinLimitEv', 'movsx-operand'),
+    'TTeamScoreOffset': ('_ZN12CCSGameRules13CheckWinLimitEv', 'movsx-operand'),
+    'WeaponPrice': ('_ZN13CCSWeaponInfo14GetWeaponPriceEv', 'getter-field'),
+}
+
+
+def getter_field(code):
+    """disp32 of the first "mov r32, [reg + disp32]" (8B, ModRM mod=10) before ret."""
+    for i in range(len(code) - 5):
+        if code[i] == 0xC3:
+            break
+        if code[i] == 0x8B and code[i + 1] >> 6 == 2 and code[i + 1] & 7 != 4:
+            return struct.unpack_from('<i', code, i + 2)[0]
+    return None
+
+
+def check_code_offsets(server_so, gamedata):
+    """Returns the number of failures."""
+    elf = Elf32(server_so)
+    syms = {}
+    for sec in elf.sections:
+        if sec['type'] in (2, 11):
+            for name, value, size, typ in elf.symbols(sec):
+                if name and value and typ == 2:
+                    syms.setdefault(name, (value, size))
+    offsets = gamedata_offsets('{0}/{1}'.format(gamedata, CSTRIKE))
+    failures = 0
+    for key, (sym, kind) in CODE_CHECKS.items():
+        if key not in offsets or sym not in syms:
+            print('FAIL: {0} {1}: no "linux" offset or no {2} in server_i486.so'.format(CSTRIKE, key, sym))
+            failures += 1
+            continue
+        addr, size = syms[sym]
+        code = elf.read(addr, max(size, 16))
+        got = offsets[key]
+        if kind == 'movsx-operand':
+            ok = 3 <= got <= len(code) - 4 and code[got - 3:got - 1] == b'\x0f\xbf' and code[got - 1] >> 6 == 2
+            if ok:
+                field = struct.unpack_from('<i', code, got)[0]
+                print('OK: {0} {1} linux={2} (movsx disp32, field {3:#x})'.format(CSTRIKE, key, got, field))
+            else:
+                print('FAIL: {0} {1} linux={2}: {3}+{2} is not the disp32 of a movsx r32, word [reg+disp32]'.format(
+                    CSTRIKE, key, got, sym))
+                failures += 1
+        else:
+            field = getter_field(code)
+            if field == got:
+                print('OK: {0} {1} linux={2} ({3} returns field {2:#x})'.format(CSTRIKE, key, got, sym))
+            else:
+                print('FAIL: {0} {1} linux={2}: {3} returns field {4} ({5})'.format(
+                    CSTRIKE, key, got, sym, field, code[:16].hex(' ')))
+                failures += 1
+    return failures
+
+
 # Keys that must stay absent (not virtual on v34); a present one is checked
 # and fails like any wrong offset.
 ABSENT_OK = {'GetMaxHealth'}
@@ -217,7 +279,7 @@ def main():
         return 0
     skip = set()
     while len(args) > 2 and args[-2] == '--skip':
-        if args[-1] not in CHECKS:
+        if args[-1] not in CHECKS and args[-1] != CSTRIKE:
             print('unknown gamedata file for --skip: ' + args[-1], file=sys.stderr)
             return 2
         skip.add(args[-1])
@@ -264,6 +326,10 @@ def main():
                 print('FAIL: {0} {1} linux={2}, v34 vtable slot is {3} ({4})'.format(
                     rel, key, got, slots, vtables[vt][slots[0]]))
                 failures += 1
+    if CSTRIKE in skip:
+        print('SKIP: {0} (--skip)'.format(CSTRIKE))
+    else:
+        failures += check_code_offsets(server_so, gamedata)
     if checked == 0 or checked != expected:
         print('FAIL: checked {0} of {1} expected offsets'.format(checked, expected))
         failures += 1

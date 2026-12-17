@@ -343,9 +343,10 @@ server_so="${SERVER_DIR}/cstrike/bin/server_i486.so"
 vtable_check="${ROOT}/testing/scripts/check-css34-vtables.py"
 vtable_skip=()
 # The frozen sm11 package (1.11, r4) predates the css34 DispatchKeyValue offset
-# in core.games/engine.ep1.txt (#192) and stays frozen: check the rest only.
+# in core.games/engine.ep1.txt (#192) and stays frozen: check the rest only
+# (its cstrike gamedata is not re-checked against the code either).
 if [[ "${SM_VERSION_EXPECT:-}" == 1.11.* ]]; then
-  vtable_skip=(--skip core.games/engine.ep1.txt)
+  vtable_skip=(--skip core.games/engine.ep1.txt --skip sm-cstrike.games/game.cstrike.txt)
 fi
 if command -v python3 >/dev/null 2>&1 && command -v c++filt >/dev/null 2>&1 && [[ -f "${server_so}" ]]; then
   if python3 "${vtable_check}" "${server_so}" "${SERVER_DIR}/cstrike/addons/sourcemod/gamedata" ${vtable_skip[@]+"${vtable_skip[@]}"}; then

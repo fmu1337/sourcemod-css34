@@ -10,7 +10,9 @@ the first match, so the few signatures that were always ambiguous on v34 are
 pinned to their known match count in MULTI (a new match fails). A signature must not
 spell an absolute address inside the image either: server.dll and engine.dll
 carry relocations, and a relocated image would no longer match (#201,
-GetTranslatedWeaponAlias). Symbol signatures ("@...") are Linux-only and skipped.
+GetTranslatedWeaponAlias). Offsets in SIG_OPERANDS point into a signature's match:
+the int32 there is read as a field offset, so the bytes before it must be the
+expected instruction. Symbol signatures ("@...") are Linux-only and skipped.
 Pure python3 stdlib.
 """
 import re
@@ -32,6 +34,13 @@ MULTI = {
     ('sdktools.games/engine.ep1.txt', 'CreateGameRulesObject'): 2,
     ('sdktools.games/engine.ep1.txt', 'EntityFactory'): 4,
     ('core.games/engine.ep1.txt', 'LevelShutdown'): 2,
+}
+# Offsets that cstrike.ext reads as *(int *)(signature match + offset): the
+# operand of a "movsx r32, word [reg + disp32]" (0F BF, ModRM mod=10) in
+# CCSGameRules::CheckWinLimit, the int16 team win counters.
+SIG_OPERANDS = {
+    ('sm-cstrike.games/game.cstrike.txt', 'CTTeamScoreOffset'): ('CheckWinLimit', b'\x0F\xBF'),
+    ('sm-cstrike.games/game.cstrike.txt', 'TTeamScoreOffset'): ('CheckWinLimit', b'\x0F\xBF'),
 }
 TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"((?:[^"\\]|\\.)*)"|([{}])', re.S)
 
@@ -79,6 +88,21 @@ def signatures(tree):
                     yield name, fields.get('library', 'server'), win
         else:
             yield from signatures(value)
+
+
+def windows_offsets(tree):
+    """Yield (name, windows value) from every Offsets block."""
+    for key, value in tree:
+        if not isinstance(value, list):
+            continue
+        if key.lower() == 'offsets':
+            for name, body in value:
+                if isinstance(body, list):
+                    fields = {k.lower(): v for k, v in body if isinstance(v, str)}
+                    if 'windows' in fields:
+                        yield name, fields['windows']
+        else:
+            yield from windows_offsets(value)
 
 
 def sig_bytes(sig):
@@ -133,8 +157,10 @@ def main():
     images = {}
     failures = 0
     checked = 0
+    found = {}
     for rel in FILES:
         tree = parse_kv(open('{0}/{1}'.format(gamedata, rel), encoding='utf-8', errors='replace').read())
+        offsets = dict(windows_offsets(tree))
         for name, library, sig in signatures(tree):
             if library not in LIBRARIES:
                 print('FAIL: {0} {1}: unknown library {2}'.format(rel, name, library))
@@ -152,12 +178,34 @@ def main():
                     rel, name, ', '.join('0x{0:08X} at byte {1}'.format(v, i) for i, v in absolute)))
                 failures += 1
             want = MULTI.get((rel, name), 1)
+            if hits:
+                found[(rel, name)] = (image, hits[0])
             if hits and len(hits) == want:
                 note = '' if want == 1 else ' (first of {0} known matches)'.format(want)
                 print('OK: {0} {1} -> {2} 0x{3:08X}{4}'.format(rel, name, library, hits[0], note))
             else:
                 print('FAIL: {0} {1}: {2} matches in {3}.dll (expected {4})'.format(
                     rel, name, len(hits), library, want))
+                failures += 1
+        for (orel, oname), (signame, opcode) in SIG_OPERANDS.items():
+            if orel != rel or oname not in offsets:
+                continue
+            if (rel, signame) not in found:
+                print('FAIL: {0} {1}: no {2} match to read it from'.format(rel, oname, signame))
+                failures += 1
+                continue
+            image, addr = found[(rel, signame)]
+            off = int(offsets[oname], 0)
+            at = addr - image.base + off
+            before = image.image[at - 3:at - 1]
+            modrm = image.image[at - 1]
+            disp = struct.unpack_from('<i', image.image, at)[0]
+            if before == opcode and modrm >> 6 == 2:
+                print('OK: {0} {1}={2}: {3}+{2} is the disp32 of {4} (field 0x{5:X})'.format(
+                    rel, oname, off, signame, before.hex(' ').upper(), disp))
+            else:
+                print('FAIL: {0} {1}={2}: bytes before {3}+{2} are {4} {5:02X}, expected {6} mod=10'.format(
+                    rel, oname, off, signame, before.hex(' ').upper(), modrm, opcode.hex(' ').upper()))
                 failures += 1
     if checked == 0:
         print('FAIL: no Windows signatures found under ' + gamedata)
