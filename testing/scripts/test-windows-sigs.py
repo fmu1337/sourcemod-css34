@@ -109,6 +109,16 @@ class WindowsSigs(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn('FAIL: sm-cstrike.games/game.cstrike.txt CTTeamScoreOffset=12', r.stdout)
 
+    def test_weapon_price_must_match_getter(self):
+        text = b'\xCC' * 8 + b'\x8B\x81\x0C\x08\x00\x00\xC3' + b'\xCC' * 8
+        entry = [('GetWeaponPrice', 'server', '\\x8B\\x81\\x0C\\x08\\x00\\x00\\xC3')]
+        r = self.run_check(text, entry, offsets=[('WeaponPrice', 2060)])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('WeaponPrice=2060: GetWeaponPrice returns field 0x80c', r.stdout)
+        r = self.run_check(text, entry, offsets=[('WeaponPrice', 2308)])
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('FAIL: sm-cstrike.games/game.cstrike.txt WeaponPrice=2308', r.stdout)
+
     def test_parser_skips_comments_and_symbols(self):
         tree = sigs.parse_kv('// x\n"Games" { /* "a" { */ "Signatures" { "F" { "windows" "@F" } '
                              '"G" { "library" "engine" "windows" "\\x90" } } }')

@@ -42,6 +42,11 @@ SIG_OPERANDS = {
     ('sm-cstrike.games/game.cstrike.txt', 'CTTeamScoreOffset'): ('CheckWinLimit', b'\x0F\xBF'),
     ('sm-cstrike.games/game.cstrike.txt', 'TTeamScoreOffset'): ('CheckWinLimit', b'\x0F\xBF'),
 }
+# Offsets that must equal the disp32 of the "mov eax, [ecx + disp32]; ret"
+# getter a signature matches (CCSWeaponInfo::GetWeaponPrice).
+SIG_GETTERS = {
+    ('sm-cstrike.games/game.cstrike.txt', 'WeaponPrice'): 'GetWeaponPrice',
+}
 TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"((?:[^"\\]|\\.)*)"|([{}])', re.S)
 
 
@@ -206,6 +211,23 @@ def main():
             else:
                 print('FAIL: {0} {1}={2}: bytes before {3}+{2} are {4} {5:02X}, expected {6} mod=10'.format(
                     rel, oname, off, signame, before.hex(' ').upper(), modrm, opcode.hex(' ').upper()))
+                failures += 1
+        for (orel, oname), signame in SIG_GETTERS.items():
+            if orel != rel or oname not in offsets:
+                continue
+            if (rel, signame) not in found:
+                print('FAIL: {0} {1}: no {2} match to compare with'.format(rel, oname, signame))
+                failures += 1
+                continue
+            image, addr = found[(rel, signame)]
+            at = addr - image.base
+            code = image.image[at:at + 7]
+            off = int(offsets[oname], 0)
+            if code[:2] == b'\x8B\x81' and code[6] == 0xC3 and struct.unpack_from('<i', code, 2)[0] == off:
+                print('OK: {0} {1}={2}: {3} returns field {2:#x}'.format(rel, oname, off, signame))
+            else:
+                print('FAIL: {0} {1}={2}: {3} match is {4}, not mov eax, [ecx+{2:#x}]; ret'.format(
+                    rel, oname, off, signame, code.hex(' ').upper()))
                 failures += 1
     if checked == 0:
         print('FAIL: no Windows signatures found under ' + gamedata)
