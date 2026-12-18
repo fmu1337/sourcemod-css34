@@ -178,6 +178,11 @@ if [[ "${DHOOKS_PROBE_SECS}" -gt 0 ]]; then
     >"${SERVER_DIR}/spcomp.log" 2>&1 || { cat "${SERVER_DIR}/spcomp.log"; fail "spcomp.exe failed for css34_dhooks_probe.sp"; }
   [[ -f "${SM_DIR}/plugins/css34_dhooks_probe.smx" ]] || { cat "${SERVER_DIR}/spcomp.log"; fail "css34_dhooks_probe.smx missing"; }
   echo "==> css34_dhooks_probe.smx compiled"
+  cp -f "${ROOT}/testing/plugins/css34_cstrike_values_probe.sp" "${SM_DIR}/scripting/"
+  (cd "${SM_DIR}/scripting" && winexe ./spcomp.exe css34_cstrike_values_probe.sp -i include -o ../plugins/css34_cstrike_values_probe.smx) \
+    >"${SERVER_DIR}/spcomp.log" 2>&1 || { cat "${SERVER_DIR}/spcomp.log"; fail "spcomp.exe failed for css34_cstrike_values_probe.sp"; }
+  [[ -f "${SM_DIR}/plugins/css34_cstrike_values_probe.smx" ]] || { cat "${SERVER_DIR}/spcomp.log"; fail "css34_cstrike_values_probe.smx missing"; }
+  echo "==> css34_cstrike_values_probe.smx compiled"
 fi
 
 if [[ "${NATIVE}" == 1 ]]; then
@@ -299,6 +304,18 @@ if [[ "${DHOOKS_PROBE_SECS}" -gt 0 ]]; then
     [[ "$(field "$f")" -eq 0 ]] || fail "DHooks probe: ${f}=$(field "$f")"
   done
   echo "==> DHooks probe OK on Windows"
+  # Offset-based cstrike/sdktools values against their independent sources
+  values_bad=0
+  for check in teamscore:match attachment:found price:match; do
+    vline="$(grep -h "\[css34_values_probe\] check=${check%%:*} " "${SM_DIR}"/logs/L*.log 2>/dev/null | tail -n1 || true)"
+    echo "${vline:-no [css34_values_probe] check=${check%%:*} line}"
+    grep -Eq " ${check#*:}=1( |$)" <<<"${vline}" || { echo "FAIL: values probe ${check%%:*}" >&2; values_bad=1; }
+  done
+  if [[ "${values_bad}" != 0 ]]; then
+    grep -h 'css34_cstrike_values_probe\|\[SM\] ' "${SM_DIR}"/logs/errors_*.log 2>/dev/null | tail -n 40 || true
+    fail "cstrike values probe failed on Windows"
+  fi
+  echo "==> cstrike values probe OK on Windows"
 fi
 
 # Level change: runs LevelShutdown / LevelInit hooks and entity teardown again

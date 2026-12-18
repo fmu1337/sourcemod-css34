@@ -23,13 +23,13 @@
 			}
 			"WeaponPrice"
 			{
-				"windows"		"2308"
-				"linux"			"2308"
+				"windows"		"2060"
+				"linux"			"2060"
 			}
 			//Offset into CheckWinLimit to find CT team score offset from gamerules. For mac this is an offset into CCSGameRules::Think
 			"CTTeamScoreOffset"
 			{
-				"windows"	"25"
+				"windows"	"18"
 				"linux"		"23"
 			}
 			//Offset into CheckWinLimit to find T team score offset from gamerules. For mac this is an offset into CCSGameRules::Think
@@ -62,7 +62,7 @@
 			"GetWeaponPrice"
 			{
 				"library"		"server"
-				"windows"		"\x8B\x81\x08\x02\x00\x00\xC3"
+				"windows"		"\x8B\x81\x0C\x08\x00\x00\xC3"
 				"linux"			"@_ZN13CCSWeaponInfo14GetWeaponPriceEv"
 			}
 			"CSWeaponDrop" //Wildcard first 6 bytes for CS:S DM
@@ -86,7 +86,7 @@
 			"GetWeaponInfo"
 			{
 				"library"		"server"
-				"windows"		"\x8B\x4C\x24\x04\x85\xC9\x75\x03\x33\xC0\xC3"
+				"windows"		"\x8B\x44\x24\x04\x85\xC0\x75\x01\xC3\x83\xF8\x1F\x7C\x2A\x8B\xC8\xC1\xE1\x06"
 				"linux"			"@_Z13GetWeaponInfo10CSWeaponID"
 			}
 			"AliasToWeaponID"
