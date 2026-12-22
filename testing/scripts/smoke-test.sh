@@ -285,9 +285,20 @@ require_ext_loaded() {
     "Loaded extension ${ext}(\\.so)? successfully|Extension ${ext}(\\.so)? is already loaded" \
     "sm exts load ${ext}"
 }
-for ext in dbi.mysql.ext dbi.pgsql.ext geoip.ext regex.ext; do
+for ext in dbi.mysql.ext dbi.pgsql.ext geoip.ext; do
   require_ext_loaded "${ext}"
 done
+
+# regex moved into core in SM 1.13.0.7515+ (upstream 9bc6b0d7): the package has
+# no regex.ext.so and the loader answers "now builtin". The extension must load
+# when the package ships it, and the builtin answer counts only when it does not.
+# The regex natives themselves are exercised by css34_sm_api_probe in botplay.
+regex_builtin_msg='regex\.ext(\.so)? failed to load: This extension is now builtin'
+if [[ -e "${SM_EXTENSIONS_DIR}/regex.ext.so" ]]; then
+  require_ext_loaded regex.ext
+else
+  require_grep "${CONSOLE_PROBE_LOG}" "${regex_builtin_msg}" "regex is builtin (no regex.ext.so in package)"
+fi
 
 # Which SourceMod core runs: MM 1.10 loads sourcemod.1.ep1, newer Metamod
 # sourcemod.2.ep1. DHooks exists for 2.ep1 only, so `sm exts list` must show
@@ -390,7 +401,8 @@ fi
 plugin_errors="$(
   grep -Ei 'Error loading|Failed to load|could not be loaded|Encountered error|Unable to load extension' \
     "${CONSOLE_PROBE_LOG}" 2>/dev/null \
-    | grep -Ev "${dhooks_expected_failure}" || true
+    | grep -Ev "${dhooks_expected_failure}" \
+    | grep -Ev "${regex_builtin_msg}" || true
 )"
 if [[ -n "${plugin_errors}" ]]; then
   echo "FAIL: plugin load errors in console probe log" >&2

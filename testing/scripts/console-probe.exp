@@ -226,7 +226,8 @@ expect {
 }
 
 # DBI drivers are not autoloaded. A broken OpenSSL/glibc link only shows up here.
-# smoke-test.sh requires every one of these loads (geoip and regex too, #201).
+# smoke-test.sh requires every one of these loads (geoip and regex too, #201;
+# regex is builtin in SM 1.13.0.7515+, see smoke-test.sh).
 proc probe_ext_load {name} {
     global probe_failed
     send "sm exts load $name\r"
