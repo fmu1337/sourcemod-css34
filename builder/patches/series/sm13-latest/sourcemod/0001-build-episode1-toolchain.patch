@@ -1,7 +1,7 @@
 css34: episode1 build: tier1 before vstdlib, pthread/rt NEEDED, C++ link driver, GCC 10 flags, static hidden libstdc++, dynamic libgcc_s
 
 diff --git a/AMBuildScript b/AMBuildScript
-index f0263d03c813f2f1b009196472ac9e12e9290477..a0d1b06df8cc48853163e3e0d982b012d46fc38d 100644
+index 54925311f8bd6ea5c00d8eeb08962b6fe8094430..7bcd1508378fbc8cb7b39103b9deac28dbc30a40 100644
 --- a/AMBuildScript
 +++ b/AMBuildScript
 @@ -78,6 +78,10 @@ class SMConfig(object):
@@ -26,7 +26,7 @@ index f0263d03c813f2f1b009196472ac9e12e9290477..a0d1b06df8cc48853163e3e0d982b012
      have_clang = cxx.family == 'clang'
      if cxx.version >= 'clang-3.9' or cxx.version == 'clang-3.4' or cxx.version > 'apple-clang-6.0':
        cxx.cxxflags += ['-Wno-expansion-to-defined']
-@@ -416,10 +424,10 @@ class SMConfig(object):
+@@ -419,10 +427,10 @@ class SMConfig(object):
      cxx.defines += ['LINUX', '_LINUX', 'POSIX', '_FILE_OFFSET_BITS=64']
      cxx.linkflags += ['-lm']
      if cxx.family == 'gcc':
@@ -39,7 +39,7 @@ index f0263d03c813f2f1b009196472ac9e12e9290477..a0d1b06df8cc48853163e3e0d982b012
      cxx.linkflags += ['-Wl,--version-script=' + os.path.join(builder.sourcePath, "exports.map")]
      cxx.linkdeps += [os.path.join(builder.sourcePath, "exports.map")]
  
-@@ -544,6 +552,18 @@ class SMConfig(object):
+@@ -547,6 +555,18 @@ class SMConfig(object):
      binary = self.Library(context, compiler, name)
      SetArchFlags(compiler)
      self.ConfigureForExtension(context, binary.compiler)
@@ -58,7 +58,7 @@ index f0263d03c813f2f1b009196472ac9e12e9290477..a0d1b06df8cc48853163e3e0d982b012
      return binary
  
    def AddCxxCompat(self, binary):
-@@ -566,6 +586,18 @@ class SMConfig(object):
+@@ -569,6 +589,18 @@ class SMConfig(object):
  
      SdkHelpers.configureCxx(context, binary, sdk)
  
@@ -78,7 +78,7 @@ index f0263d03c813f2f1b009196472ac9e12e9290477..a0d1b06df8cc48853163e3e0d982b012
  
    def AddCDetour(self, binary):
 diff --git a/core/logic/AMBuilder b/core/logic/AMBuilder
-index 8f5f49acd970d3d7e4953e8298f71f909f928766..47f7640df6208ced59b50965e37d28df80594b62 100644
+index 12cc19ba9688e7df3d46c6496491765ea906e057..7ff1df10267d7de2494829e10fe3476cb9c56d70 100644
 --- a/core/logic/AMBuilder
 +++ b/core/logic/AMBuilder
 @@ -2,7 +2,42 @@
