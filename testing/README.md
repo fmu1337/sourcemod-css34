@@ -24,7 +24,7 @@ the `test-images/update` PR.
 
 1. The game DLL loads and the map starts; no segfault, no `Unknown command` flood (buffer bug).
 2. `meta version` has `+<MM_REV>` and `Build ID: <MM_REV>:<sha>`; `sm version` is `<major>.<SM_REV>`.
-3. `dbi.mysql`, `dbi.pgsql`, `geoip`, `regex` load; BinTools, SDK Tools, CS Tools, SDK Hooks run; no `<FAILED>` extension
+3. `dbi.mysql`, `dbi.pgsql`, `geoip` load; `regex` loads, or on SM 1.13.0.7515+ (regex in core) answers "now builtin"; BinTools, SDK Tools, CS Tools, SDK Hooks run; no `<FAILED>` extension
    or plugin; no errors in the SourceMod log.
 4. Gamedata: `OnTakeDamage` linux 61, and every SDKTools / SDKHooks vtable offset matches the v34
    `server_i486.so` (`check-css34-vtables.py`).
