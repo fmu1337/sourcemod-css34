@@ -308,6 +308,7 @@ if [[ "${DHOOKS_PROBE_SECS}" -gt 0 ]]; then
   values_bad=0
   for check in teamscore:match attachment:found price:match; do
     vline="$(grep -h "\[css34_values_probe\] check=${check%%:*} " "${SM_DIR}"/logs/L*.log 2>/dev/null | tail -n1 || true)"
+    vline="${vline//$'\r'/}"  # SM logs written under Wine end lines with CRLF
     echo "${vline:-no [css34_values_probe] check=${check%%:*} line}"
     grep -Eq " ${check#*:}=1( |$)" <<<"${vline}" || { echo "FAIL: values probe ${check%%:*}" >&2; values_bad=1; }
   done
